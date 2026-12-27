@@ -10,7 +10,7 @@ import { DescargarPlanCorte } from "./DescargarPlanCorte"
 import { BarrasPuertasCard } from "./BarrasPuertasCard"
 import { ESTILOS_HOJA, etiquetaPieza, obtenerEstiloPerfil, obtenerTipoHoja } from "@/lib/design/piezas"
 import { cn } from "@/lib/utils"
-import { formatMeters } from "@/lib/format"
+import { formatMeters, medidaVidrio } from "@/lib/format"
 import { Layers, Ruler, SquareStack } from "lucide-react"
 import type { MetricasVidrio } from "@/lib/calculo/vidrio"
 import type { PlanPuertas } from "@/lib/calculo/plan-puertas"
@@ -109,7 +109,7 @@ export function OptimizacionTab({
                     <CardHeader>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <CardTitle>Láminas de Vidrio</CardTitle>
-                            <DescargarPlanCorte proyecto={proyecto} laminas={laminasVidrio} perfiles={optimizacion} />
+                            <DescargarPlanCorte proyecto={proyecto} laminas={laminasVidrio} perfiles={optimizacion} planPuertas={planPuertas} />
                             <div className="flex items-center gap-2">
                                 <Label htmlFor="lamina-size" className="text-sm text-muted-foreground">Tamaño lámina:</Label>
                                 <NativeSelect
@@ -181,11 +181,11 @@ export function OptimizacionTab({
                                                             fontSize: Math.min(w, h) > 8 ? "10px" : "0",
                                                             lineHeight: 1.2,
                                                         }}
-                                                        title={`${item.vidrio.codigo ? `${item.vidrio.codigo} · ` : ""}${item.vidrio.ventana} - ${item.vidrio.tipo}\n${item.vidrio.ancho.toFixed(0)}×${item.vidrio.alto.toFixed(0)} mm${item.rotado ? " (rotado)" : ""}`}
+                                                        title={`${item.vidrio.codigo ? `${item.vidrio.codigo} · ` : ""}${item.vidrio.ventana} - ${item.vidrio.tipo}\n${medidaVidrio(item.vidrio.ancho)}×${medidaVidrio(item.vidrio.alto)} mm${item.rotado ? " (rotado)" : ""}`}
                                                     >
                                                         <span className="truncate w-full leading-tight font-semibold">{etiquetaPieza(item.vidrio)}</span>
                                                         <span className="truncate w-full leading-tight">
-                                                            {item.vidrio.ancho.toFixed(0)}×{item.vidrio.alto.toFixed(0)}
+                                                            {medidaVidrio(item.vidrio.ancho)}×{medidaVidrio(item.vidrio.alto)}
                                                             {item.rotado && <span className="ml-0.5">↻</span>}
                                                         </span>
                                                     </div>
@@ -227,7 +227,7 @@ export function OptimizacionTab({
                                                             <span className="truncate">{item.vidrio.ventana} - {item.vidrio.tipo}</span>
                                                         </div>
                                                         <span className="text-muted-foreground">
-                                                            ({item.x.toFixed(0)}, {item.y.toFixed(0)}) {item.vidrio.ancho.toFixed(0)}×{item.vidrio.alto.toFixed(0)} mm
+                                                            ({medidaVidrio(item.x)} · {medidaVidrio(item.y)}) {medidaVidrio(item.vidrio.ancho)}×{medidaVidrio(item.vidrio.alto)} mm
                                                             {item.rotado && <span className="text-destructive ml-2">↻</span>}
                                                         </span>
                                                     </div>

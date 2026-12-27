@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/common/NativeSelect"
 import { SectionTitle } from "@/components/common/SectionTitle"
 import { formatArea } from "@/lib/format"
+import { PreciosPuertaAlumina } from "@/components/admin/PreciosPuertaAlumina"
 import { TAMANOS_LAMINA, type ConfiguracionPrecios, type CostosCalculadosCotizador } from "@/lib/types"
 import { PrecioField } from "./PrecioField"
 import { PreciosPorMaterial } from "./PreciosPorMaterial"
@@ -122,6 +123,16 @@ export function PreciosTab({ precios, costosCalculados, errorCosteo, onUpdatePre
 
                     <PreciosPorMaterial precios={precios} onUpdatePrecios={onUpdatePrecios} />
 
+                    <div className="space-y-4 border-t pt-6 md:col-span-2">
+                        <SectionTitle>Puerta Alumina</SectionTitle>
+                        <PreciosPuertaAlumina
+                            idPrefijo="cotizador-puerta"
+                            preciosPerfilPuerta={precios.preciosPerfilPuerta}
+                            preciosAccesorioPuerta={precios.preciosAccesorioPuerta}
+                            onChange={(cambios) => onUpdatePrecios({ ...precios, ...cambios })}
+                        />
+                    </div>
+
                     <div className="border-t pt-6 md:col-span-2">
                         <SectionTitle className="mb-4">Costos Globales del Proyecto</SectionTitle>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -155,7 +166,7 @@ export function PreciosTab({ precios, costosCalculados, errorCosteo, onUpdatePre
 
                     {errorCosteo && (
                         <div className="mt-8 p-4 bg-destructive/10 border border-destructive rounded-lg text-sm text-destructive md:col-span-2">
-                            {errorCosteo} Cambia el tamaño de lámina arriba para poder cotizar este vidrio.
+                            {errorCosteo}
                         </div>
                     )}
 

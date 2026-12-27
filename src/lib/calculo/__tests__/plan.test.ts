@@ -126,6 +126,12 @@ describe("plan de corte con puertas Alumina", () => {
         expect(plan.vidrios.map((vidrio) => vidrio.codigo)).toEqual(["P1"])
     })
 
+    it("una puerta de otro color hace que los perfiles de la ventana digan el suyo", () => {
+        const ventana: Ventana = { ...base, colorAluminio: "blanco" }
+        const { optimizacion } = calcularPlanCorte({ ventanas: [ventana], descuentos: DESCUNTOS_DEFAULT, precios, puertas: [puerta] })
+        expect(Object.keys(optimizacion).every((clave) => clave.startsWith("Blanco · 8025 - "))).toBe(true)
+    })
+
     it("puertas de distinto color no comparten barras", () => {
         const negra = { ...puerta, id: "p2", colorAluminio: "negro" as const }
         const plan = calcularPlanCorte({ ventanas: [], descuentos: DESCUNTOS_DEFAULT, precios, puertas: [puerta, negra] })

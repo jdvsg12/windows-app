@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import { calcularCosteo, intentarCosteo, precioPorTipo, type EntradaCosteo } from "../costeo"
 import { calcularVidrios } from "../motor-8025"
-import { DESCUNTOS_DEFAULT, type ConfiguracionPrecios, type ConfiguracionOverhead } from "@/lib/types"
+import { ParametrosPuertaAluminaSchema } from "@/lib/schemas"
+import { DESCUNTOS_DEFAULT, type ConfiguracionPrecios, type ConfiguracionOverhead, type Puerta } from "@/lib/types"
 import { VENTANAS_8025 } from "@/lib/__tests__/fixtures/ventanas-8025"
 
 // The D8 cascade's arithmetic structure is what these tests lock down (A = 1+2+3+adicionales,
@@ -29,6 +30,8 @@ const PRECIOS_BASE: ConfiguracionPrecios = {
     recargosColorAluminio: {},
     preciosCerradura: {},
     preciosRodachina: {},
+    preciosPerfilPuerta: {},
+    preciosAccesorioPuerta: {},
     tamanoLamina: "2500x3600",
     kerfVidrio: 0,
     minRestoVidrio: 200,
@@ -62,6 +65,8 @@ const ventana = VENTANAS_8025.find((v) => v.nombre === "3hojas-tipica")!
 
 const entradaBase = (overrides: Partial<EntradaCosteo> = {}): EntradaCosteo => ({
     ventanas: [ventana],
+    puertas: [],
+    parametrosPuerta: ParametrosPuertaAluminaSchema.parse({}),
     descuentos: DESCUNTOS_DEFAULT,
     precios: PRECIOS_BASE,
     overhead: OVERHEAD_CERO,
@@ -145,9 +150,9 @@ describe("calcularCosteo · cascada D8", () => {
         expect(salida.total).toBeCloseTo(salida.costoDirecto * 1.2, 6)
     })
 
-    it("precioPorM2 y valoresPorVentana sumados dan el total", () => {
+    it("precioPorM2 y valoresPorProducto sumados dan el total", () => {
         const salida = calcularCosteo(entradaBase())
-        const sumaValores = salida.valoresPorVentana.reduce((sum, v) => sum + v.valor, 0)
+        const sumaValores = salida.valoresPorProducto.reduce((sum, v) => sum + v.valor, 0)
         expect(sumaValores).toBeCloseTo(salida.total, 4)
     })
 
@@ -275,5 +280,82 @@ describe("calcularCosteo · precio por tipo de cerradura y rodachina", () => {
         )
         // 3 hojas: 2 móviles × 2 rodachinas = 4 rodachinas, 1000 más cada una.
         expect(metalicaMasCara - base).toBeCloseTo(4000, 6)
+    })
+})
+
+describe("calcularCosteo · puertas Alumina", () => {
+    const puerta: Puerta = {
+        id: "p1",
+        nombre: "Entrada",
+        producto: "alumina_europeo",
+        ancho: 654,
+        alto: 1984,
+        colorAluminio: "natural",
+        calibreVidrio: 4,
+        colorVidrio: "incoloro",
+        sandblasting: false,
+    }
+    const preciosPuerta: ConfiguracionPrecios = {
+        ...PRECIOS_BASE,
+        preciosPerfilPuerta: { "U-57": 100_000, "VP-1102": 200_000, "PISAVIDRIO-CUADRADO": 30_000 },
+        preciosAccesorioPuerta: {
+            bisagraOmega: 10_000,
+            tornilloBisagra: 100,
+            cerraduraKL: 50_000,
+            escuadraEnsamble: 5_000,
+            anguloArme: 2_000,
+            tornilloInstalacion: 300,
+        },
+    }
+    const costear = (overrides: Partial<EntradaCosteo> = {}) =>
+        calcularCosteo(entradaBase({ ventanas: [], puertas: [puerta], precios: preciosPuerta, ...overrides }))
+
+    it("una puerta sola: una barra por referencia, sus herrajes, una lámina y mano de obra por m² de vano", () => {
+        const salida = costear()
+        expect(salida.costoPerfiles).toBe(330_000)
+        // 4×10.000 + 32×100 + 1×50.000 + 4×5.000 + 2×2.000 + 8×300
+        expect(salida.costoAccesorios).toBe(119_600)
+        expect(salida.costoVidrio).toBe(PRECIOS_BASE.precioVidrioLamina)
+        expect(salida.costoEmpaque).toBe(0)
+        expect(salida.areaTotal).toBeCloseTo(1.297536, 6)
+        expect(salida.costoManoObra).toBeCloseTo(1.297536 * PRECIOS_BASE.manoDeObra, 6)
+        expect(salida.valoresPorProducto).toEqual([{ id: "p1", area: expect.closeTo(1.297536, 6), valor: expect.closeTo(salida.total, 4) }])
+    })
+
+    it("sin precios cargados, perfiles y accesorios de puerta valen $0", () => {
+        const salida = costear({ precios: PRECIOS_BASE })
+        expect(salida.costoPerfiles).toBe(0)
+        expect(salida.costoAccesorios).toBe(0)
+    })
+
+    it("agregar una puerta suma sus perfiles y herrajes sin cambiar los de las ventanas, y los valores suman el total", () => {
+        const solo = costear({ ventanas: [ventana], puertas: [] })
+        const ambos = costear({ ventanas: [ventana] })
+        expect(ambos.costoPerfiles - solo.costoPerfiles).toBeCloseTo(330_000, 6)
+        expect(ambos.costoAccesorios - solo.costoAccesorios).toBeCloseTo(119_600, 6)
+        expect(ambos.costoEmpaque).toBe(solo.costoEmpaque)
+        expect(ambos.valoresPorProducto.map(({ id }) => id)).toEqual([ventana.id, "p1"])
+        expect(ambos.valoresPorProducto.reduce((suma, { valor }) => suma + valor, 0)).toBeCloseTo(ambos.total, 4)
+    })
+
+    it("el vidrio de la puerta comparte lámina con la ventana del mismo tipo y no con otro", () => {
+        const incolora = { ...ventana, ancho: 1000, alto: 1000, colorVidrio: "incoloro" as const, calibreVidrio: 4 as const }
+        const lamina = PRECIOS_BASE.precioVidrioLamina
+        expect(costear({ ventanas: [incolora] }).costoVidrio).toBe(lamina)
+        expect(costear({ ventanas: [incolora], puertas: [{ ...puerta, calibreVidrio: 6 }] }).costoVidrio).toBe(lamina * 2)
+    })
+
+    it("recargo por color y sandblasting también aplican a la puerta", () => {
+        const precios = { ...preciosPuerta, recargosColorAluminio: { negro: 10 }, precioSandblasting: 20_000 }
+        const salida = costear({ puertas: [{ ...puerta, colorAluminio: "negro", sandblasting: true }], precios })
+        expect(salida.costoPerfiles).toBeCloseTo(363_000, 6)
+        expect(salida.costoVidrio - PRECIOS_BASE.precioVidrioLamina).toBeCloseTo(0.712124 * 20_000, 6)
+    })
+
+    it("una puerta imposible da error en vez de un total sin ella", () => {
+        const { costos, error } = intentarCosteo(entradaBase({ puertas: [{ ...puerta, ancho: 240 }] }))
+        expect(costos).toBeNull()
+        expect(error).toMatch(/P1 Entrada.*medidas no positivas.*Corrige las medidas de la puerta/)
+        expect(error).not.toMatch(/tamaño de lámina/)
     })
 })

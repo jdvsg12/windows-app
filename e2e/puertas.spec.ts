@@ -46,7 +46,7 @@ test("puerta Alumina: se elige en el selector, valida el vano y sale en Material
     await expect(bisagra).toContainText("P1")
     await expect(bisagra).toContainText("4unidades")
     await expect(page.getByRole("img", { name: "Escuadra de ensamble" })).toBeVisible()
-    await expect(page.getByRole("row", { name: /P1 Entrada - Puerta Incoloro 4 mm 406 mm × 1\.754 mm/ })).toBeVisible()
+    await expect(page.getByRole("row", { name: /P1 Entrada - Puerta Incoloro 4 mm 406 × 1754 mm/ })).toBeVisible()
 
     // Optimización: las barras y, debajo, cada pieza con sus cortes.
     await page.getByRole("tab", { name: "Optimización" }).click()

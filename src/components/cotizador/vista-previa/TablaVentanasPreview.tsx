@@ -1,5 +1,5 @@
 import { formatCount, formatCurrency } from "@/lib/format"
-import { metrosDesdeMm, numeroItem } from "@/lib/pdf/cotizacion-formato"
+import { metrosDesdeMm, numeroItem, resumenProductos } from "@/lib/pdf/cotizacion-formato"
 import type { DocumentoCotizacion } from "@/lib/types"
 
 interface TablaVentanasPreviewProps {
@@ -61,7 +61,7 @@ export function TablaVentanasPreview({ documento }: TablaVentanasPreviewProps) {
                     <tfoot>
                         <tr className="border-t-2 border-paper-header bg-paper-panel font-bold">
                             <td className={`${celda} text-right uppercase`} colSpan={columnasAntesDelValor}>
-                                TOTAL {documento.filas.length} {documento.filas.length === 1 ? "ventana" : "ventanas"}
+                                TOTAL {resumenProductos(documento.filas)}
                                 {mostrarMedidas && documento.areaTotal !== null && ` · ${formatCount(documento.areaTotal, 2)} m²`}
                             </td>
                             <td className={`${cifra} text-right text-paper-accent`}>{formatCurrency(documento.total ?? undefined)}</td>

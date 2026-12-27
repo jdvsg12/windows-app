@@ -3,22 +3,17 @@
 // Puro: descuentos y parámetros de lámina se inyectan; sin storage ni estado.
 import {
     agruparPorColorAluminio,
-    agruparPorTipoVidrio,
-    etiquetaTipoVidrio,
-    etiquetarVidrios,
     fusionarLaminasPorTipo,
     fusionarPerfilesPorColor,
 } from "./grupos"
-import { asignarCodigos } from "./codigos"
-import { calcularAccesorios, calcularVidrios, optimizarCortes } from "./motor-8025"
+import { calcularAccesorios, optimizarCortes } from "./motor-8025"
 import { calcularPlanPuertas, type PlanPuertas } from "./plan-puertas"
 import { calcularMetricasVidrio, optimizarLaminasVidrio, type MetricasVidrio } from "./vidrio"
+import { agruparVidrios } from "./vidrios-por-tipo"
 import { ParametrosPuertaAluminaSchema } from "@/lib/schemas"
 import {
     TAMANOS_LAMINA,
-    claveVidrio,
     type Accesorios,
-    type ClaveVidrio,
     type ConfiguracionPrecios,
     type DescuentosPorSistema,
     type LaminaVidrio,
@@ -51,29 +46,6 @@ export interface PlanCorte {
 
 const PARAMETROS_PUERTA_POR_DEFECTO = ParametrosPuertaAluminaSchema.parse({})
 
-// Los vidrios de puertas van a las mismas láminas que los de ventanas del mismo color y calibre.
-function vidriosPorTipo(
-    ventanas: readonly Ventana[],
-    descuentos: DescuentosPorSistema,
-    puertas: readonly Puerta[],
-    planPuertas: PlanPuertas,
-): Array<{ etiqueta: string; vidrios: VidrioCorte[] }> {
-    const grupos = new Map<ClaveVidrio, { etiqueta: string; vidrios: VidrioCorte[] }>()
-    for (const { clave, etiqueta, ventanas: grupo } of agruparPorTipoVidrio(ventanas)) {
-        grupos.set(clave, { etiqueta, vidrios: etiquetarVidrios(asignarCodigos(calcularVidrios(grupo, descuentos), ventanas), etiqueta) })
-    }
-    const puertaPorId = new Map(puertas.map((puerta) => [puerta.id, puerta]))
-    for (const vidrio of planPuertas.vidrios) {
-        const puerta = puertaPorId.get(vidrio.ventanaId ?? "")
-        if (!puerta) continue
-        const clave = claveVidrio(puerta.colorVidrio, puerta.calibreVidrio)
-        const grupo = grupos.get(clave) ?? { etiqueta: etiquetaTipoVidrio(puerta.colorVidrio, puerta.calibreVidrio), vidrios: [] }
-        grupo.vidrios.push({ ...vidrio, grupo: grupo.etiqueta })
-        grupos.set(clave, grupo)
-    }
-    return [...grupos.values()]
-}
-
 export function calcularPlanCorte({
     ventanas,
     descuentos,
@@ -98,10 +70,11 @@ export function calcularPlanCorte({
         agruparPorColorAluminio(ventanas).map(({ color, ventanas: grupo }) => ({
             color,
             optimizacion: optimizarCortes(grupo, descuentos),
-        }))
+        })),
+        puertas.map((puerta) => puerta.colorAluminio)
     )
     const accesorios = ventanas.length > 0 ? calcularAccesorios(ventanas, descuentos) : null
-    const grupos = vidriosPorTipo(ventanas, descuentos, puertas, planPuertas)
+    const grupos = agruparVidrios(ventanas, descuentos, planPuertas)
     const vidrios = grupos.flatMap((grupo) => grupo.vidrios)
 
     const { ancho: laminaAncho, alto: laminaAlto } = TAMANOS_LAMINA[precios.tamanoLamina]

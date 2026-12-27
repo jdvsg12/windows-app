@@ -12,6 +12,7 @@ import { useDescargaPdf } from "@/hooks/useDescargaPdf"
 import { useVersionesCotizacion } from "@/hooks/useVersionesCotizacion"
 import { armarDocumentoCotizacion } from "@/lib/pdf/cotizacion-modelo"
 import { nombreArchivoPdf } from "@/lib/pdf/descargar"
+import { preciosPuertaSinCargar } from "@/lib/precios"
 import { documentoDeVersion } from "@/lib/versiones-cotizacion"
 import type { DocumentoCotizacion, VersionCotizacion } from "@/lib/types"
 import { ConfiguracionTab } from "@/components/cotizador/ConfiguracionTab"
@@ -19,6 +20,7 @@ import { ContenidoTab } from "@/components/cotizador/ContenidoTab"
 import { PreciosTab } from "@/components/cotizador/PreciosTab"
 import { VistaPreviaTab } from "@/components/cotizador/VistaPreviaTab"
 import { VersionesPdf } from "@/components/cotizador/VersionesPdf"
+import { AvisoPreciosPuerta } from "@/components/cotizador/AvisoPreciosPuerta"
 import { Loading } from "@/components/cotizador/Loading"
 
 function CotizadorContent() {
@@ -27,17 +29,20 @@ function CotizadorContent() {
     const proyectoId = searchParams.get("id")
 
     const { proyecto, update } = useProyecto(proyectoId)
-    const { config, precios, fotos, costosCalculados, errorCosteo, updateConfig, updatePrecios } = useCotizador(proyecto)
+    const { config, precios, fotos, costosCalculados, errorCosteo, parametrosPuerta, updateConfig, updatePrecios } = useCotizador(proyecto)
     const { form: contenidoForm, valores: contenido, status: contenidoStatus } = useContenidoCotizacion(proyecto, update)
 
 
     const { descargar: descargarPdf, generando: generandoPdf, error: errorPdf } = useDescargaPdf()
     const versiones = useVersionesCotizacion(proyecto, update)
 
-    if (!proyecto || !config || !precios || !contenido) {
+    if (!proyecto || !config || !precios || !parametrosPuerta || !contenido) {
         return <Loading />
     }
 
+    const preciosFaltantes = proyecto.puertas.length > 0 ? preciosPuertaSinCargar(precios, parametrosPuerta) : []
+    // Con valores pedidos y sin costeo saldría una cotización sin total: no se descarga ni se guarda.
+    const sinTotal = errorCosteo !== null && contenido.mostrarValores
     // Lo mismo alimenta la vista previa y el PDF.
     const documento = armarDocumentoCotizacion({ proyecto, empresa: config, costos: costosCalculados, contenido, fotos })
     const descargarDocumento = (paraDescargar: DocumentoCotizacion) =>
@@ -63,13 +68,21 @@ function CotizadorContent() {
                     </div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                    <Button onClick={handleGenerarPDF} disabled={generandoPdf}>
+                    <Button onClick={handleGenerarPDF} disabled={generandoPdf || sinTotal}>
                         <Download className="h-4 w-4 mr-2" />
                         {generandoPdf ? "Generando PDF…" : "Descargar PDF"}
                     </Button>
                     {errorPdf && <p role="alert" className="text-sm text-destructive">{errorPdf}</p>}
                 </div>
             </div>
+
+            {sinTotal && (
+                <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm text-destructive">
+                    <p className="font-medium">No se puede descargar la cotización: falta el total.</p>
+                    <p>{errorCosteo}</p>
+                </div>
+            )}
+            <AvisoPreciosPuerta faltantes={preciosFaltantes} />
 
             <Tabs defaultValue="configuracion" className="space-y-4">
                 <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:w-fit">

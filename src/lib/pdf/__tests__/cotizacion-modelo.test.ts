@@ -59,7 +59,7 @@ const costos: CostosCalculadosCotizador = {
     total: 2_786_030,
     areaTotal: 2.8,
     precioPorM2: 995_011,
-    valoresPorVentana: [
+    valoresPorProducto: [
         { id: "v1", area: 1.8, valor: 1_791_020 },
         { id: "v2", area: 1, valor: 995_010 },
     ],
@@ -97,6 +97,7 @@ describe("documento de cotización", () => {
         const [sala, cocina] = armarDocumentoCotizacion(entrada).filas
         expect(sala).toEqual({
             id: "v1",
+            producto: "ventana",
             nombre: "Sala",
             tipo: "1 Móvil + 1 Fija",
             especificaciones: [
@@ -137,7 +138,7 @@ describe("documento de cotización", () => {
         expect(documento.mostrarValores).toBe(false)
         expect(documento.total).toBeNull()
         expect(documento.areaTotal).toBeNull()
-        expect(documento.filas.every((fila) => fila.area === null && fila.valor === null)).toBe(true)
+        expect(documento.filas.map(({ area, valor }) => [area, valor])).toEqual([[1.8, null], [1, null]])
     })
 
     it("sin fecha válida no falla: la fecha sale vacía", () => {
@@ -167,5 +168,42 @@ describe("documento de cotización", () => {
 
     it("un tipo usado sin foto en el catálogo no aparece; tampoco las ventanas sin especificaciones", () => {
         expect(productosConFoto(proyecto, { cerraduras: {}, rodachinas: {} })).toEqual([])
+    })
+
+    it("las puertas van después de las ventanas, con su vano, especificaciones y valor", () => {
+        const puerta = {
+            id: "d1",
+            nombre: "Entrada",
+            producto: "alumina_europeo" as const,
+            ancho: 654,
+            alto: 1984,
+            colorAluminio: "negro" as const,
+            calibreVidrio: 6 as const,
+            colorVidrio: "gris" as const,
+            sandblasting: false,
+        }
+        const documento = armarDocumentoCotizacion({
+            ...entrada,
+            proyecto: { ...proyecto, puertas: [puerta] },
+            costos: { ...costos, valoresPorProducto: [...costos.valoresPorProducto, { id: "d1", area: 1.3, valor: 500_000 }] },
+        })
+        expect(documento.filas.map(({ id }) => id)).toEqual(["v1", "v2", "d1"])
+        expect(documento.filas[2]).toEqual({
+            id: "d1",
+            producto: "puerta",
+            nombre: "Entrada",
+            tipo: "Puerta abatible Alumina",
+            especificaciones: ["Aluminio Negro", "Vidrio 6 mm", "Gris (humo)"],
+            ancho: 654,
+            alto: 1984,
+            area: 1.3,
+            valor: 500_000,
+        })
+    })
+
+    it("una versión guardada antes de cotizar puertas se lee como ventanas", () => {
+        const documento = armarDocumentoCotizacion(entrada)
+        const antigua = { ...documento, filas: documento.filas.map((fila) => ({ ...fila, producto: undefined })) }
+        expect(DocumentoCotizacionSchema.parse(antigua).filas.map(({ producto }) => producto)).toEqual(["ventana", "ventana"])
     })
 })
