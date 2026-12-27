@@ -11,17 +11,9 @@ import { CreateProjectForm } from "@/components/common/CreateProjectForm"
 import { PageSkeleton } from "@/components/common/PageSkeleton"
 import { FileSpreadsheet, Ruler, Package, Grid3X3, DollarSign } from "lucide-react"
 import { useVentanas } from "@/hooks/useVentanas"
-import { ProductosTab, MaterialesTab, OptimizacionTab, DeleteProjectDialog } from "@/components/calculators"
-import {
-    getCalibreVidrioLabel,
-    getCerraduraLabel,
-    getColorAluminioLabel,
-    getColorVidrioLabel,
-    getRodachinaLabel,
-    getTipoVentanaLabel,
-    TAMANOS_LAMINA,
-    type Proyecto,
-} from "@/lib/types"
+import { ProductosTab, MaterialesTab, OptimizacionTab, DeleteProjectDialog, ErroresPuertas } from "@/components/calculators"
+import { armarHojasExcel } from "@/lib/exportar-excel"
+import { TAMANOS_LAMINA, type Proyecto } from "@/lib/types"
 
 export default function CalculadorPageWrapper() {
     return (
@@ -63,26 +55,16 @@ function CalculadorPage() {
         [router]
     )
 
+    const hayProductos = ventanas.length + puertas.length > 0
+
     const exportarExcel = useCallback(async () => {
-        if (!ventanas.length || !proyecto) return
+        if (!proyecto) return
         // SheetJS pesa ~400 KB: se carga solo al exportar, no con la calculadora.
         const XLSX = await import("xlsx")
         const wb = XLSX.utils.book_new()
-        const ws1 = XLSX.utils.json_to_sheet(ventanas.map((v, i) => ({
-            Código: `V${i + 1}`, Nombre: v.nombre, "Ancho (mm)": v.ancho, "Alto (mm)": v.alto,
-            Tipo: getTipoVentanaLabel(v.tipoVentana),
-            "Color aluminio": v.colorAluminio ? getColorAluminioLabel(v.colorAluminio) : "",
-            Cerradura: v.cerradura ? getCerraduraLabel(v.cerradura) : "",
-            Rodachina: v.rodachina ? getRodachinaLabel(v.rodachina) : "",
-            "Calibre vidrio": v.calibreVidrio ? getCalibreVidrioLabel(v.calibreVidrio) : "",
-            "Color vidrio": v.colorVidrio ? getColorVidrioLabel(v.colorVidrio) : "",
-            Sandblasting: v.sandblasting ? "Sí" : "No",
-        })))
-        XLSX.utils.book_append_sheet(wb, ws1, "Ventanas")
-        const ws2 = XLSX.utils.json_to_sheet(Object.entries(optimizacion).map(([tipo, o]) => ({
-            Perfil: tipo, "Barras de 6m": o.barras.length, "Metros Usados": o.metrosUsados.toFixed(3),
-        })))
-        XLSX.utils.book_append_sheet(wb, ws2, "Resumen Perfiles")
+        for (const { nombre, filas } of armarHojasExcel({ ventanas, puertas, optimizacion, barrasPuertas: planPuertas.barras })) {
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), nombre)
+        }
         const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" })
         const blob = new Blob([wbout], { type: "application/octet-stream" })
         const url = URL.createObjectURL(blob)
@@ -91,7 +73,7 @@ function CalculadorPage() {
         link.download = `${proyecto.nombre}_calculo.xlsx`
         link.click()
         setTimeout(() => URL.revokeObjectURL(url), 0)
-    }, [ventanas, proyecto, optimizacion])
+    }, [ventanas, puertas, planPuertas, proyecto, optimizacion])
 
     if (!proyecto) {
         return (
@@ -128,13 +110,13 @@ function CalculadorPage() {
                                 {puertas.length} {puertas.length === 1 ? "puerta" : "puertas"}
                             </Badge>
                         )}
-                        {ventanas.length > 0 && (
-                            <Button variant="outline" onClick={exportarExcel}>
+                        {hayProductos && (
+                            <Button variant="outline" onClick={exportarExcel} disabled={planPuertas.errores.length > 0}>
                                 <FileSpreadsheet className="h-4 w-4 mr-2" />
                                 Exportar
                             </Button>
                         )}
-                        {ventanas.length > 0 && (
+                        {hayProductos && (
                             <Button onClick={() => router.push(`/cotizador?id=${proyecto.id}`)}>
                                 <DollarSign className="h-4 w-4 mr-2" />
                                 Cotizar
@@ -150,6 +132,11 @@ function CalculadorPage() {
                     </>
                 }
             />
+
+            {/* Los tres documentos salen del mismo plan: con una puerta imposible quedarían incompletos. */}
+            <div className="mb-4 empty:hidden">
+                <ErroresPuertas errores={planPuertas.errores} />
+            </div>
 
             {/* Tabs */}
             <Tabs defaultValue="productos" className="space-y-4">
@@ -186,8 +173,9 @@ function CalculadorPage() {
                     <MaterialesTab
                         proyecto={proyecto.nombre}
                         listaCompra={listaCompra}
+                        incompleta={planPuertas.errores.length > 0 || errorLaminas !== null}
+                        errorLaminas={errorLaminas}
                         vidrios={vidrios}
-                        erroresPuertas={planPuertas.errores}
                         tamanoLamina={TAMANOS_LAMINA[tamanoLamina].label}
                     />
                 </TabsContent>

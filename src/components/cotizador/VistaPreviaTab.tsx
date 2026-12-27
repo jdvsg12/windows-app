@@ -1,7 +1,7 @@
 "use client"
 
 import { Card, CardContent } from "@/components/ui/card"
-import { resumenPago } from "@/lib/pdf/cotizacion-formato"
+import { resumenPago, tituloProductos } from "@/lib/pdf/cotizacion-formato"
 import { parsearTextoEnriquecido } from "@/lib/pdf/texto-enriquecido"
 import type { DocumentoCotizacion } from "@/lib/types"
 import { ClientePreview } from "./vista-previa/ClientePreview"
@@ -40,7 +40,7 @@ export function VistaPreviaTab({ documento }: VistaPreviaTabProps) {
                 )}
 
                 <section className="mb-6">
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">Ventanas del proyecto</h3>
+                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">{tituloProductos(documento.filas)}</h3>
                     <TablaVentanasPreview documento={documento} />
                 </section>
 

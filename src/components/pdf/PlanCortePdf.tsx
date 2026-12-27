@@ -1,12 +1,13 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer"
 
 import { PAPER } from "@/lib/design/tokens"
-import { formatArea } from "@/lib/format"
+import { formatArea, medidaVidrio } from "@/lib/format"
 import { estilosBase } from "@/lib/pdf/estilos"
 import type { DocumentoPlanCorte, LaminaPlanCorte } from "@/lib/types"
 import { COLORES_PLAN_CORTE, DibujoLaminaPdf } from "./DibujoLaminaPdf"
 import { ListaMaestraPdf } from "./ListaMaestraPdf"
 import { PerfilesPdf } from "./PerfilesPdf"
+import { PiezasPuertasPdf } from "./PiezasPuertasPdf"
 import { TablaPdf, type ColumnaPdf } from "./TablaPdf"
 
 // A4 en puntos. El dibujo y la tabla de su lámina deben caber en una página: se resta el margen
@@ -30,9 +31,9 @@ const LEYENDA = [
 const COLUMNAS_PIEZAS: readonly ColumnaPdf[] = [
     { titulo: "#", estilo: { width: "6%", textAlign: "right" } },
     { titulo: "Código", estilo: { width: "12%" } },
-    { titulo: "Ventana - hoja", estilo: { flex: 1 } },
+    { titulo: "Producto - hoja", estilo: { flex: 1 } },
     { titulo: "Ancho × alto (mm)", estilo: { width: "18%" } },
-    { titulo: "Posición x, y (mm)", estilo: { width: "18%" } },
+    { titulo: "Posición x · y (mm)", estilo: { width: "18%" } },
     { titulo: "Girada", estilo: { width: "9%" } },
 ]
 
@@ -80,8 +81,8 @@ function PaginaLaminaPdf({ documento, lamina }: PaginaLaminaPdfProps) {
         String(indice + 1),
         pieza.etiqueta,
         pieza.descripcion,
-        `${Math.round(pieza.ancho)} × ${Math.round(pieza.alto)}`,
-        `${Math.round(pieza.x)}, ${Math.round(pieza.y)}`,
+        `${medidaVidrio(pieza.ancho)} × ${medidaVidrio(pieza.alto)}`,
+        `${medidaVidrio(pieza.x)} · ${medidaVidrio(pieza.y)}`,
         pieza.rotada ? "Sí" : "",
     ])
 
@@ -123,6 +124,7 @@ export function PlanCortePdf({ documento }: PlanCortePdfProps) {
                 <Page size="A4" style={estilosBase.pagina}>
                     <EncabezadoPdf documento={documento} />
                     <PerfilesPdf perfiles={documento.perfiles} />
+                    <PiezasPuertasPdf piezas={documento.piezasPuertas} />
                     <NumeroPaginaPdf />
                 </Page>
             )}

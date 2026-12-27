@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatArea, formatCount, formatCurrency, formatDate, formatMeters, formatMm, formatPercent } from "@/lib/format"
+import { formatArea, formatCount, formatCurrency, formatDate, formatLargoMm, formatMeters, formatMm, formatPercent, medidaVidrio } from "@/lib/format"
 
 describe("lib/format", () => {
     it("formatCurrency: sin decimales, con separador de miles es-CO", () => {
@@ -39,4 +39,13 @@ describe("lib/format", () => {
         expect(formatDate("2026-09-24T00:00:00")).toBe("24/9/2026")
         expect(formatDate(new Date(2026, 8, 24))).toBe("24/9/2026")
     })
+})
+
+it("formatLargoMm no redondea el medio milímetro", () => {
+    expect(formatLargoMm(595.5)).toBe("595,5 mm")
+    expect(formatLargoMm(1984)).toBe("1.984 mm")
+})
+
+it("medidaVidrio conserva el medio milímetro y redondea las demás fracciones", () => {
+    expect([405.5, 1754, 287.3333].map(medidaVidrio)).toEqual(["405,5", "1754", "287"])
 })

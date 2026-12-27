@@ -8,6 +8,7 @@ import type {
     ConfiguracionPrecios,
     DescuentosPorSistema,
     FotosProductos,
+    ParametrosPuertaAlumina,
 } from "@/lib/types"
 
 export function useCotizador(proyecto: Proyecto | null) {
@@ -16,6 +17,7 @@ export function useCotizador(proyecto: Proyecto | null) {
     const [fotos, setFotos] = useState<FotosProductos | undefined>(undefined)
     const [descuentos, setDescuentos] = useState<DescuentosPorSistema | null>(null)
     const [overhead, setOverhead] = useState<ConfiguracionOverhead | null>(null)
+    const [parametrosPuerta, setParametrosPuerta] = useState<ParametrosPuertaAlumina | null>(null)
 
     useEffect(() => {
         let cancelado = false
@@ -25,13 +27,15 @@ export function useCotizador(proyecto: Proyecto | null) {
             repositorios.fotosProductos.obtener(),
             repositorios.descuentos.obtener(),
             repositorios.overhead.obtener(),
-        ]).then(([configuracion, preciosConfig, fotosGuardadas, descuentosGuardados, overheadGuardado]) => {
+            repositorios.parametrosPuertaAlumina.obtener(),
+        ]).then(([configuracion, preciosConfig, fotosGuardadas, descuentosGuardados, overheadGuardado, parametrosGuardados]) => {
             if (cancelado) return
             setConfig(configuracion)
             setPrecios(preciosConfig)
             setFotos(fotosGuardadas)
             setDescuentos(descuentosGuardados)
             setOverhead(overheadGuardado)
+            setParametrosPuerta(parametrosGuardados)
         })
         return () => {
             cancelado = true
@@ -39,15 +43,18 @@ export function useCotizador(proyecto: Proyecto | null) {
     }, [])
 
     const ventanas = proyecto?.ventanas
+    const puertas = proyecto?.puertas
     const transporte = proyecto?.transporte
     const duracionMeses = proyecto?.duracionMeses
     // Depende solo de lo que entra al costeo: guardar el contenido de la cotización
     // (cliente, descripción…) actualiza el proyecto pero no recalcula costos.
     const { costos: costosCalculados, error: errorCosteo } = useMemo(
         () =>
-            ventanas && precios && descuentos && overhead && transporte !== undefined && duracionMeses !== undefined
+            ventanas && puertas && precios && descuentos && overhead && parametrosPuerta && transporte !== undefined && duracionMeses !== undefined
                 ? intentarCosteo({
                       ventanas,
+                      puertas,
+                      parametrosPuerta,
                       descuentos,
                       precios,
                       overhead,
@@ -55,7 +62,7 @@ export function useCotizador(proyecto: Proyecto | null) {
                       duracionMesesProyecto: duracionMeses,
                   })
                 : { costos: null, error: null },
-        [ventanas, precios, descuentos, overhead, transporte, duracionMeses]
+        [ventanas, puertas, parametrosPuerta, precios, descuentos, overhead, transporte, duracionMeses]
     )
 
     const updateConfig = useCallback((updates: Partial<ConfiguracionEmpresa>) => {
@@ -76,6 +83,7 @@ export function useCotizador(proyecto: Proyecto | null) {
         fotos,
         costosCalculados,
         errorCosteo,
+        parametrosPuerta,
         updateConfig,
         updatePrecios,
     }

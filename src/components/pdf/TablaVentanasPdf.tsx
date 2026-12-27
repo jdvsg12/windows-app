@@ -2,7 +2,7 @@ import { Text, View } from "@react-pdf/renderer"
 
 import { PAPER } from "@/lib/design/tokens"
 import { formatCount, formatCurrency } from "@/lib/format"
-import { metrosDesdeMm, numeroItem } from "@/lib/pdf/cotizacion-formato"
+import { metrosDesdeMm, numeroItem, resumenProductos } from "@/lib/pdf/cotizacion-formato"
 import type { DocumentoCotizacion, FilaCotizacion } from "@/lib/types"
 
 const COLUMNAS = {
@@ -29,7 +29,7 @@ interface FilaVentanaPdfProps {
 function FilaVentanaPdf({ fila, indice, mostrarMedidas, mostrarValores }: FilaVentanaPdfProps) {
     const especificaciones = fila.especificaciones.join(" · ")
     return (
-        // wrap={false}: una ventana nunca queda partida entre dos páginas.
+        // wrap={false}: un producto nunca queda partido entre dos páginas.
         <View style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: PAPER.bordePanel }} wrap={false}>
             <Text style={[celda, COLUMNAS.item, { fontWeight: 700, color: PAPER.apagado }]}>{numeroItem(indice)}</Text>
             <View style={[celda, COLUMNAS.ubicacion]}>
@@ -79,7 +79,7 @@ export function TablaVentanasPdf({ documento }: TablaVentanasPdfProps) {
             {mostrarValores && (
                 <View style={{ flexDirection: "row", backgroundColor: PAPER.panel, borderTopWidth: 1.5, borderColor: PAPER.banda }} wrap={false}>
                     <Text style={[celda, { flex: 1, textAlign: "right", fontWeight: 700, textTransform: "uppercase" }]}>
-                        Total {documento.filas.length} {documento.filas.length === 1 ? "ventana" : "ventanas"}
+                        Total {resumenProductos(documento.filas)}
                         {mostrarMedidas && documento.areaTotal !== null ? ` · ${formatCount(documento.areaTotal, 2)} m²` : ""}
                     </Text>
                     <Text style={[celda, COLUMNAS.valor, { fontWeight: 700, color: PAPER.acento }]}>{formatCurrency(documento.total ?? undefined)}</Text>

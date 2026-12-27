@@ -1,6 +1,7 @@
 import { Rect, Svg, Text, View } from "@react-pdf/renderer"
 
 import { hexToken, PAPER } from "@/lib/design/tokens"
+import { medidaVidrio } from "@/lib/format"
 import type { LaminaPlanCorte } from "@/lib/types"
 
 const COLORES = {
@@ -29,7 +30,7 @@ interface RotuloPdfProps {
     escala: number
 }
 
-const medidas = (ancho: number, alto: number) => `${Math.round(ancho)}×${Math.round(alto)}`
+const medidas = (ancho: number, alto: number) => `${medidaVidrio(ancho)}×${medidaVidrio(alto)}`
 
 // Encima del dibujo y en puntos: la letra se achica para caber en la pieza y se omite si queda ilegible.
 function RotuloPdf({ x, y, ancho, alto, lineas, color, escala }: RotuloPdfProps) {

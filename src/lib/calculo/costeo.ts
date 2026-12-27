@@ -17,11 +17,18 @@
 // transporte) se inyecta. El overhead siempre asume 1 obra a la vez (ver memoria del
 // proyecto): no hay forma de predecir obras simultáneas, y una es el supuesto
 // conservador.
-import { agruparPorColorAluminio, agruparPorTipoVidrio } from "./grupos"
+import { agruparPorColorAluminio } from "./grupos"
 import { obtenerMotor, type EntradaCalculo, type MotorReferencia, type SalidaCalculo } from "./registro"
 import { ORDEN_PERFILES } from "./motor-8025"
+import { calcularAreaTotalM2 } from "./comun"
+import { ACCESORIOS_PUERTA } from "./motor-puerta-alumina"
+import { calcularPlanPuertas, type PlanPuertas } from "./plan-puertas"
+import { optimizarLaminasVidrio } from "./vidrio"
+import { agruparVidrios } from "./vidrios-por-tipo"
 import type {
     ClaveVidrio,
+    ParametrosPuertaAlumina,
+    Puerta,
     Ventana,
     ConfiguracionPrecios,
     ConfiguracionOverhead,
@@ -32,12 +39,17 @@ import { TAMANOS_LAMINA } from "@/lib/types"
 
 export interface EntradaCosteo {
     ventanas: readonly Ventana[]
+    puertas: readonly Puerta[]
+    parametrosPuerta: ParametrosPuertaAlumina
     descuentos: DescuentosPorSistema
     precios: ConfiguracionPrecios
     overhead: ConfiguracionOverhead
     transporteProyecto: number
     duracionMesesProyecto: number
 }
+
+// Una puerta que no se puede fabricar: sin su despiece el total saldría incompleto.
+class ErrorPuertas extends Error {}
 
 type PrecioNumericKey = {
     [K in keyof ConfiguracionPrecios]: ConfiguracionPrecios[K] extends number ? K : never
@@ -90,6 +102,18 @@ function calcularCostoPerfiles(
     }, 0)
 }
 
+// Barras de las puertas por color y referencia, con el mismo recargo por color que las ventanas.
+const calcularCostoPerfilesPuertas = ({ barras }: PlanPuertas, precios: ConfiguracionPrecios): number =>
+    barras.reduce((total, { color, referencia, resultado }) => {
+        const recargo = precios.recargosColorAluminio?.[color] ?? 0
+        return total + resultado.barras.length * (precios.preciosPerfilPuerta?.[referencia] ?? 0) * (1 + recargo / 100)
+    }, 0)
+
+const calcularCostoAccesoriosPuertas = ({ accesorios }: PlanPuertas, precios: ConfiguracionPrecios): number =>
+    accesorios
+        ? ACCESORIOS_PUERTA.reduce((total, clave) => total + accesorios[clave] * (precios.preciosAccesorioPuerta?.[clave] ?? 0), 0)
+        : 0
+
 // Precio propio del tipo si lo tiene; si no (o la ventana no tiene tipo), el precio general.
 export function precioPorTipo<T extends string>(
     precios: Partial<Record<T, number>>,
@@ -107,31 +131,37 @@ export function precioLaminaVidrio(precios: ConfiguracionPrecios, clave: ClaveVi
 const areaVidriosM2 = (salida: SalidaCalculo): number => salida.vidrios.reduce((total, v) => total + (v.area || 0), 0)
 
 // Glass of different color or thickness cannot come out of the same sheet, so each glass type
-// is packed on its own sheets and priced with its own sheet price. Sandblasting is charged per m²
-// of finished glass and does not change how sheets are packed.
+// is packed on its own sheets (doors and windows together) and priced with its own sheet price.
+// Sandblasting is charged per m² of finished glass and does not change how sheets are packed.
 function calcularCostoVidrio(
     motor: MotorReferencia,
     entradaMotor: EntradaCalculo,
-    salidaCompleta: SalidaCalculo,
+    planPuertas: PlanPuertas,
     precios: ConfiguracionPrecios
 ): number {
-    const grupos = agruparPorTipoVidrio(entradaMotor.ventanas)
-    const costoLaminas = salidaPorGrupo(motor, entradaMotor, salidaCompleta, grupos).reduce(
-        (total, [{ clave }, salida]) => total + salida.laminasVidrio.length * precioLaminaVidrio(precios, clave),
+    const { ventanas, descuentos, ...opcionesLamina } = entradaMotor
+    const costoLaminas = agruparVidrios(ventanas, descuentos, planPuertas).reduce(
+        (total, { clave, vidrios }) =>
+            total + optimizarLaminasVidrio(vidrios, opcionesLamina).length * precioLaminaVidrio(precios, clave),
         0
     )
 
-    const ventanasSandblasting = entradaMotor.ventanas.filter((ventana) => ventana.sandblasting)
-    const costoSandblasting =
-        ventanasSandblasting.length > 0 && precios.precioSandblasting > 0
-            ? areaVidriosM2(motor.calcular({ ...entradaMotor, ventanas: ventanasSandblasting })) * precios.precioSandblasting
-            : 0
+    const ventanasSandblasting = ventanas.filter((ventana) => ventana.sandblasting)
+    const areaVentanas =
+        ventanasSandblasting.length > 0 ? areaVidriosM2(motor.calcular({ ...entradaMotor, ventanas: ventanasSandblasting })) : 0
+    const areaPuertas = planPuertas.puertas.reduce(
+        (total, { puerta, despiece }) => total + (puerta.sandblasting && despiece ? despiece.vidrio.area : 0),
+        0
+    )
 
-    return costoLaminas + costoSandblasting
+    return costoLaminas + (areaVentanas + areaPuertas) * (precios.precioSandblasting || 0)
 }
 
 export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizador {
-    const { ventanas, descuentos, precios, overhead, transporteProyecto, duracionMesesProyecto } = entrada
+    const { ventanas, puertas, parametrosPuerta, descuentos, precios, overhead, transporteProyecto, duracionMesesProyecto } = entrada
+
+    const planPuertas = calcularPlanPuertas(puertas, parametrosPuerta)
+    if (planPuertas.errores.length > 0) throw new ErrorPuertas(planPuertas.errores.join(" "))
 
     // Solo 8025 está validado (D1); el registro ya lo garantiza en el formulario, pero
     // una ventana legada con otro sistema no debe tirar la cotización entera.
@@ -153,7 +183,7 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
     // 1. Materiales — perfiles se compran por barra completa de 6 m, no por metro usado.
     // Las claves de optimizacionPerfiles llevan el sistema como prefijo ("8025 - Cabezal"),
     // igual que en lib/design/piezas.ts.
-    const costoPerfiles = calcularCostoPerfiles(motor, entradaMotor, salida, precios)
+    const costoPerfiles = calcularCostoPerfiles(motor, entradaMotor, salida, precios) + calcularCostoPerfilesPuertas(planPuertas, precios)
 
     // Cerraduras y rodachinas al precio del tipo de cada ventana (sin tipo o sin precio propio:
     // el precio general).
@@ -168,6 +198,7 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
 
     const costoAccesorios =
         costoCerradurasRodachinas +
+        calcularCostoAccesoriosPuertas(planPuertas, precios) +
         salida.accesorios.guiasSuperior * precios.precioGuia +
         salida.accesorios.guiasInferior * precios.precioGuia +
         salida.accesorios.tornillosHojas * precios.precioTornillo8mm +
@@ -176,15 +207,17 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
 
     // El vidrio se compra por lámina entera consumida, no por m² neto (una lámina
     // parcialmente usada igual se compró completa), con el precio de su color y calibre.
-    const costoVidrio = calcularCostoVidrio(motor, entradaMotor, salida, precios)
+    const costoVidrio = calcularCostoVidrio(motor, entradaMotor, planPuertas, precios)
 
+    // Solo ventanas: el vidrio de la puerta va con pisavidrio y su lista de accesorios no lleva empaque.
     const metrosEmpaque = salida.vidrios.reduce((total, v) => total + ((v.ancho * 2 + v.alto * 2) / 1000 || 0), 0)
     const costoEmpaque = metrosEmpaque * precios.precioEmpaque
 
     const costoMateriales = costoPerfiles + costoAccesorios + costoVidrio + costoEmpaque
 
     // 2. Mano de obra directa
-    const costoManoObra = salida.areaTotalM2 * precios.manoDeObra
+    const areaTotal = salida.areaTotalM2 + calcularAreaTotalM2(puertas)
+    const costoManoObra = areaTotal * precios.manoDeObra
 
     // 3. Transporte (input del proyecto, ya no un valor global de precios)
     const costoTransporte = transporteProyecto
@@ -226,9 +259,8 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
     // D. Precio de venta
     const total = costoTotal + utilidadMonto
 
-    const areaTotal = salida.areaTotalM2
     const precioPorM2 = areaTotal > 0 ? total / areaTotal : 0
-    const valoresPorVentana = ventanas.map((v) => {
+    const valoresPorProducto = [...ventanas, ...puertas].map((v) => {
         const area = (v.ancho * v.alto) / 1_000_000
         return { id: v.id, area, valor: area * precioPorM2 }
     })
@@ -252,7 +284,7 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
         total,
         areaTotal,
         precioPorM2,
-        valoresPorVentana,
+        valoresPorProducto,
     }
 }
 
@@ -267,6 +299,11 @@ export function intentarCosteo(entrada: EntradaCosteo): ResultadoCosteo {
     try {
         return { costos: calcularCosteo(entrada), error: null }
     } catch (error) {
-        return { costos: null, error: error instanceof Error ? error.message : String(error) }
+        const mensaje = error instanceof Error ? error.message : String(error)
+        const solucion =
+            error instanceof ErrorPuertas
+                ? "Corrige las medidas de la puerta o los descuentos en Admin → Puerta Alumina."
+                : "Cambia el tamaño de lámina para poder cotizar este vidrio."
+        return { costos: null, error: `${mensaje} ${solucion}` }
     }
 }

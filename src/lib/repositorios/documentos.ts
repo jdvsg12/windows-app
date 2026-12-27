@@ -68,6 +68,8 @@ const PRECIOS_DEFAULT: ConfiguracionPrecios = {
     recargosColorAluminio: {},
     preciosCerradura: {},
     preciosRodachina: {},
+    preciosPerfilPuerta: {},
+    preciosAccesorioPuerta: {},
     tamanoLamina: "2500x3600",
     kerfVidrio: 0,
     minRestoVidrio: 200,
