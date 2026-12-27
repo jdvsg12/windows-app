@@ -2,8 +2,11 @@ import { format } from "date-fns"
 import { es } from "date-fns/locale"
 
 import { LONGITUD_BARRA } from "../calculo/comun"
+import type { BarrasPuertaPorColor, PuertaCalculada } from "../calculo/plan-puertas"
 import { calcularMetricasVidrio } from "../calculo/vidrio"
+import { PERFILES_PUERTA_ALUMINA } from "../catalogo-alumina"
 import { etiquetaPieza, obtenerTipoHoja } from "../design/piezas"
+import { getColorAluminioLabel } from "../types"
 import type {
     DocumentoPlanCorte,
     LaminaPlanCorte,
@@ -11,6 +14,7 @@ import type {
     OptimizacionPerfil,
     PerfilPlanCorte,
     PiezaListaMaestra,
+    PiezaPuertaPlanCorte,
     TotalesPlanCorte,
 } from "../types"
 
@@ -18,6 +22,8 @@ export interface EntradaDocumentoPlanCorte {
     proyecto: string
     laminas: readonly LaminaVidrio[]
     perfiles: Readonly<Record<string, OptimizacionPerfil>>
+    barrasPuertas?: readonly BarrasPuertaPorColor[]
+    puertas?: readonly PuertaCalculada[]
     hoy: Date
 }
 
@@ -48,7 +54,7 @@ function armarLamina(lamina: LaminaVidrio): LaminaPlanCorte {
     }
 }
 
-function armarPerfiles(perfiles: Readonly<Record<string, OptimizacionPerfil>>): PerfilPlanCorte[] {
+function armarPerfilesVentanas(perfiles: Readonly<Record<string, OptimizacionPerfil>>): PerfilPlanCorte[] {
     return Object.entries(perfiles).map(([clave, { barras, metrosUsados }]) => {
         const separador = clave.indexOf(SEPARADOR_COLOR)
         return {
@@ -62,6 +68,39 @@ function armarPerfiles(perfiles: Readonly<Record<string, OptimizacionPerfil>>): 
         }
     })
 }
+
+// Perfiles de ventanas y, después, de puertas. Las barras de puerta llegan en mm y con el corte de
+// sierra ya descontado del sobrante; aquí van en metros como las demás.
+export function armarPerfiles(
+    perfiles: Readonly<Record<string, OptimizacionPerfil>>,
+    barrasPuertas: readonly BarrasPuertaPorColor[],
+): PerfilPlanCorte[] {
+    const deVentanas = armarPerfilesVentanas(perfiles)
+    const variosColores = new Set(barrasPuertas.map(({ color }) => color)).size > 1 || deVentanas.some(({ color }) => color !== null)
+    const dePuertas = barrasPuertas.map(({ color, referencia, resultado }) => ({
+        color: variosColores ? getColorAluminioLabel(color) : null,
+        perfil: PERFILES_PUERTA_ALUMINA[referencia].nombre,
+        barras: resultado.barras.map(({ piezas, sobrante }) => ({
+            cortes: piezas.map((pieza) => pieza / 1000),
+            sobrante: sobrante / 1000,
+        })),
+        metrosUsados: resultado.consumoNeto / 1000,
+    }))
+    return [...deVentanas, ...dePuertas]
+}
+
+// Qué pieza es cada corte de puerta y sus ángulos: la barra sola no lo dice.
+const armarPiezasPuertas = (puertas: readonly PuertaCalculada[]): PiezaPuertaPlanCorte[] =>
+    puertas.flatMap(({ puerta, codigo, despiece }) =>
+        (despiece?.piezas ?? []).map(({ referencia, pieza, longitud, cortes }) => ({
+            codigo,
+            color: getColorAluminioLabel(puerta.colorAluminio),
+            perfil: PERFILES_PUERTA_ALUMINA[referencia].nombre,
+            pieza,
+            longitud,
+            cortes: [cortes[0], cortes[1]],
+        })),
+    )
 
 // Ordenadas por ventana y hoja: "V2-F1" antes de "V2-M1" y "V10" después de "V9".
 function armarListaMaestra(laminas: readonly LaminaPlanCorte[]): PiezaListaMaestra[] {
@@ -115,14 +154,22 @@ function armarTotales(
     }
 }
 
-export function armarDocumentoPlanCorte({ proyecto, laminas, perfiles, hoy }: EntradaDocumentoPlanCorte): DocumentoPlanCorte {
+export function armarDocumentoPlanCorte({
+    proyecto,
+    laminas,
+    perfiles,
+    barrasPuertas = [],
+    puertas = [],
+    hoy,
+}: EntradaDocumentoPlanCorte): DocumentoPlanCorte {
     const laminasPlan = laminas.map(armarLamina)
-    const perfilesPlan = armarPerfiles(perfiles)
+    const perfilesPlan = armarPerfiles(perfiles, barrasPuertas)
     return {
         proyecto,
         fecha: format(hoy, "PPP", { locale: es }),
         laminas: laminasPlan,
         perfiles: perfilesPlan,
+        piezasPuertas: armarPiezasPuertas(puertas),
         listaMaestra: armarListaMaestra(laminasPlan),
         totales: armarTotales(laminas, laminasPlan, perfilesPlan),
     }

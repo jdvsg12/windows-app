@@ -116,6 +116,8 @@ export const ProductoCotizacionSchema = z.object({
 // opciones aplicadas. Es lo que se guarda en cada versión del PDF y en el snapshot al emitir.
 export const FilaCotizacionSchema = z.object({
     id: z.string(),
+    // .default(): las versiones guardadas antes de cotizar puertas solo tienen ventanas.
+    producto: z.enum(["ventana", "puerta"]).default("ventana"),
     nombre: z.string(),
     tipo: z.string(),
     especificaciones: z.array(z.string()),
@@ -219,6 +221,16 @@ export const PerfilPlanCorteSchema = z.object({
     metrosUsados: z.number(),
 })
 
+// Corte de perfil de una puerta, en mm por la punta larga, con el ángulo de cada extremo.
+export const PiezaPuertaPlanCorteSchema = z.object({
+    codigo: z.string(),
+    color: z.string(),
+    perfil: z.string(),
+    pieza: z.string(),
+    longitud: z.number(),
+    cortes: z.tuple([z.number(), z.number()]),
+})
+
 export const PiezaListaMaestraSchema = z.object({
     etiqueta: z.string(),
     descripcion: z.string(),
@@ -243,6 +255,7 @@ export const DocumentoPlanCorteSchema = z.object({
     fecha: z.string(),
     laminas: z.array(LaminaPlanCorteSchema),
     perfiles: z.array(PerfilPlanCorteSchema),
+    piezasPuertas: z.array(PiezaPuertaPlanCorteSchema).default([]),
     listaMaestra: z.array(PiezaListaMaestraSchema),
     totales: TotalesPlanCorteSchema,
 })
@@ -280,6 +293,10 @@ export const ConfiguracionPreciosSchema = z.object({
     // precioRodachina, así los precios guardados antes de AWA-28 siguen igual.
     preciosCerradura: z.record(z.string(), z.number().min(0)).default({}),
     preciosRodachina: z.record(z.string(), z.number().min(0)).default({}),
+    // Puerta Alumina: por barra de 6 m de cada referencia y por unidad de cada accesorio. Sin clave =
+    // sin cargar: se cobra $0 y el cotizador lo avisa.
+    preciosPerfilPuerta: z.record(z.string(), z.number().min(0)).default({}),
+    preciosAccesorioPuerta: z.record(z.string(), z.number().min(0)).default({}),
     tamanoLamina: z.enum(["2440x3660", "2500x3600", "2440x3050", "2140x3300"]),
     // .default(): precios guardados antes de F3.3 no tienen estos campos (modelo D8/F3.3).
     kerfVidrio: z.number().min(0).default(0), // mm por corte; 0 = vidrio rayado y partido

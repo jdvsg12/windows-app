@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { PORCENTAJE_ANTICIPO, metrosDesdeMm, numeroItem, resumenPago, textoFormaPago } from "@/lib/pdf/cotizacion-formato"
+import { PORCENTAJE_ANTICIPO, metrosDesdeMm, numeroItem, resumenPago, resumenProductos, textoFormaPago, tituloProductos } from "@/lib/pdf/cotizacion-formato"
 
 describe("formato de la cotización", () => {
     it("anticipo del 60 % y saldo del 40 %", () => {
@@ -33,5 +33,19 @@ describe("formato de la cotización", () => {
             "Anticipo del 60 % ($600). Saldo del 40 % ($400): pagos parciales según avance de la obra.",
         )
         expect(textoFormaPago(null)).toBe("Anticipo del 60 %. Saldo: pagos parciales según avance de la obra.")
+    })
+
+    it("nombra los productos según lo que lleva la cotización", () => {
+        const fila = (producto: "ventana" | "puerta") =>
+            ({ id: "x", producto, nombre: "", tipo: "", especificaciones: [], ancho: 1, alto: 1, area: 1, valor: 1 })
+        const [v, p] = [fila("ventana"), fila("puerta")]
+        expect(resumenProductos([v, v, v])).toBe("3 ventanas")
+        expect(resumenProductos([p])).toBe("1 puerta")
+        expect(resumenProductos([v, p, p])).toBe("1 ventana y 2 puertas")
+        expect([[v], [p], [v, p]].map(tituloProductos)).toEqual([
+            "Ventanas del proyecto",
+            "Puertas del proyecto",
+            "Ventanas y puertas del proyecto",
+        ])
     })
 })

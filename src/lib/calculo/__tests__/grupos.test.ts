@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { ParametrosPuertaAluminaSchema } from "@/lib/schemas"
 import {
     agruparPorColorAluminio,
     agruparPorTipoVidrio,
@@ -69,6 +70,7 @@ describe("la pestaña y la cotización cuentan el mismo material", () => {
         precioHorizontalSuperior: 1, precioHorizontalInferior: 1, precioGuia: 0, precioRodachina: 0,
         precioCerradura: 0, precioTornillo8mm: 0, precioTornillo10mm: 0, precioEmpaque: 0,
         precioVidrioLamina: 1, preciosVidrio: {}, precioSandblasting: 0, recargosColorAluminio: {}, preciosCerradura: {}, preciosRodachina: {},
+        preciosPerfilPuerta: {}, preciosAccesorioPuerta: {},
         tamanoLamina: "2500x3600", kerfVidrio: 0, minRestoVidrio: 200, manoDeObra: 0, imprevistos: 0,
         utilidad: 0, costosAdicionales: [],
     } satisfies ConfiguracionPrecios
@@ -76,7 +78,7 @@ describe("la pestaña y la cotización cuentan el mismo material", () => {
     const ventanas = [natural, negra, bronce5]
 
     it("barras y láminas de la vista = las que cobra la cotización (precio 1 por unidad)", () => {
-        const costeo = calcularCosteo({ ventanas, descuentos: DESCUNTOS_DEFAULT, precios, overhead, transporteProyecto: 0, duracionMesesProyecto: 1 })
+        const costeo = calcularCosteo({ ventanas, puertas: [], parametrosPuerta: ParametrosPuertaAluminaSchema.parse({}), descuentos: DESCUNTOS_DEFAULT, precios, overhead, transporteProyecto: 0, duracionMesesProyecto: 1 })
         const barras = Object.values(
             fusionarPerfilesPorColor(
                 agruparPorColorAluminio(ventanas).map(({ color, ventanas: g }) => ({ color, optimizacion: optimizarCortes(g, DESCUNTOS_DEFAULT) }))

@@ -1,9 +1,11 @@
 import { format, isValid } from "date-fns"
 import { es } from "date-fns/locale"
 
+import { PUERTA_ALUMINA } from "../catalogo-alumina"
 import { textoAFecha } from "../contenido-cotizacion"
 import type { ContenidoCotizacionFormValues } from "../schemas"
 import {
+    especificacionesPuerta,
     especificacionesVentana,
     getCerraduraLabel,
     getRodachinaLabel,
@@ -14,6 +16,7 @@ import {
     type FotosProductos,
     type ProductoCotizacion,
     type Proyecto,
+    type Ventana,
 } from "../types"
 
 export interface EntradaDocumentoCotizacion {
@@ -60,7 +63,12 @@ export function armarDocumentoCotizacion({
     contenido,
     fotos,
 }: EntradaDocumentoCotizacion): DocumentoCotizacion {
-    const valores = new Map(costos?.valoresPorVentana.map((valor) => [valor.id, valor]))
+    const valores = new Map(costos?.valoresPorProducto.map((valor) => [valor.id, valor]))
+    // El área sale de las medidas: sin costeo la cotización todavía puede llevarla, sin valores.
+    const costoDe = ({ id, ancho, alto }: Pick<Ventana, "id" | "ancho" | "alto">) => ({
+        area: valores.get(id)?.area ?? (ancho * alto) / 1_000_000,
+        valor: valores.get(id)?.valor ?? null,
+    })
     const fecha = textoAFecha(contenido.fecha)
 
     return {
@@ -76,16 +84,28 @@ export function armarDocumentoCotizacion({
         mostrarMedidas: contenido.mostrarMedidas,
         // Sin costeo no hay valores que mostrar, aunque la opción esté activa.
         mostrarValores: contenido.mostrarValores && costos !== null,
-        filas: proyecto.ventanas.map((ventana) => ({
-            id: ventana.id,
-            nombre: ventana.nombre,
-            tipo: getTipoVentanaLabel(ventana.tipoVentana),
-            especificaciones: especificacionesVentana(ventana),
-            ancho: ventana.ancho,
-            alto: ventana.alto,
-            area: valores.get(ventana.id)?.area ?? null,
-            valor: valores.get(ventana.id)?.valor ?? null,
-        })),
+        filas: [
+            ...proyecto.ventanas.map((ventana) => ({
+                id: ventana.id,
+                producto: "ventana" as const,
+                nombre: ventana.nombre,
+                tipo: getTipoVentanaLabel(ventana.tipoVentana),
+                especificaciones: especificacionesVentana(ventana),
+                ancho: ventana.ancho,
+                alto: ventana.alto,
+                ...costoDe(ventana),
+            })),
+            ...proyecto.puertas.map((puerta) => ({
+                id: puerta.id,
+                producto: "puerta" as const,
+                nombre: puerta.nombre,
+                tipo: PUERTA_ALUMINA.nombre,
+                especificaciones: especificacionesPuerta(puerta),
+                ancho: puerta.ancho,
+                alto: puerta.alto,
+                ...costoDe(puerta),
+            })),
+        ],
         productos: productosConFoto(proyecto, fotos),
         areaTotal: costos?.areaTotal ?? null,
         total: costos?.total ?? null,

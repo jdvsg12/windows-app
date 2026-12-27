@@ -10,6 +10,8 @@ interface ResumenCompraProps {
     accesorios: number
     laminas: number
     texto: string
+    // Falta el material de una puerta o las láminas: no se manda al proveedor una lista a medias.
+    incompleta: boolean
 }
 
 interface CifraProps {
@@ -27,7 +29,7 @@ function Cifra({ valor, etiqueta }: CifraProps) {
 }
 
 // Totales de lo que hay que comprar y la lista en texto para mandar al proveedor.
-export function ResumenCompra({ barras, accesorios, laminas, texto }: ResumenCompraProps) {
+export function ResumenCompra({ barras, accesorios, laminas, texto, incompleta }: ResumenCompraProps) {
     const [copiada, setCopiada] = useState(false)
     const [error, setError] = useState(false)
 
@@ -65,6 +67,7 @@ export function ResumenCompra({ barras, accesorios, laminas, texto }: ResumenCom
                     type="button"
                     variant="outline"
                     onClick={copiar}
+                    disabled={incompleta}
                     className="border-primary-foreground/60 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
                 >
                     {copiada ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}

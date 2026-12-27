@@ -2,6 +2,7 @@
 
 import type { z } from "zod"
 
+import type { AccesorioPuerta, ReferenciaPerfilPuerta } from "./calculo/motor-puerta-alumina"
 import type {
     CalibreVidrioSchema,
     ColorAluminioSchema,
@@ -17,6 +18,7 @@ import type {
     PerfilPlanCorteSchema,
     PiezaListaMaestraSchema,
     PiezaPlanCorteSchema,
+    PiezaPuertaPlanCorteSchema,
     TotalesPlanCorteSchema,
     ParametrosPuertaAluminaSchema,
     PuertaSchema,
@@ -231,6 +233,7 @@ export type LaminaPlanCorte = z.infer<typeof LaminaPlanCorteSchema>
 export type PiezaPlanCorte = z.infer<typeof PiezaPlanCorteSchema>
 export type PerfilPlanCorte = z.infer<typeof PerfilPlanCorteSchema>
 export type PiezaListaMaestra = z.infer<typeof PiezaListaMaestraSchema>
+export type PiezaPuertaPlanCorte = z.infer<typeof PiezaPuertaPlanCorteSchema>
 export type TotalesPlanCorte = z.infer<typeof TotalesPlanCorteSchema>
 export type ParametrosPuertaAlumina = z.infer<typeof ParametrosPuertaAluminaSchema>
 
@@ -258,12 +261,19 @@ export type BloqueTexto =
 // en el código se restringen a las claves válidas.
 export type ConfiguracionPrecios = Omit<
     z.infer<typeof ConfiguracionPreciosSchema>,
-    "preciosVidrio" | "recargosColorAluminio" | "preciosCerradura" | "preciosRodachina"
+    | "preciosVidrio"
+    | "recargosColorAluminio"
+    | "preciosCerradura"
+    | "preciosRodachina"
+    | "preciosPerfilPuerta"
+    | "preciosAccesorioPuerta"
 > & {
     preciosVidrio: Partial<Record<ClaveVidrio, number>>
     recargosColorAluminio: Partial<Record<ColorAluminio, number>>
     preciosCerradura: Partial<Record<TipoCerradura, number>>
     preciosRodachina: Partial<Record<TipoRodachina, number>>
+    preciosPerfilPuerta: Partial<Record<ReferenciaPerfilPuerta, number>>
+    preciosAccesorioPuerta: Partial<Record<AccesorioPuerta, number>>
 }
 
 // Overhead mensual del taller (modelo de costeo D8): se absorbe por tiempo
@@ -356,7 +366,8 @@ export interface CostosCalculadosCotizador {
     total: number // D = C + 6 (precio de venta)
     areaTotal: number
     precioPorM2: number
-    valoresPorVentana: Array<{
+    // Ventanas y puertas, cada una con su parte del total según sus m².
+    valoresPorProducto: Array<{
         id: string
         area: number
         valor: number

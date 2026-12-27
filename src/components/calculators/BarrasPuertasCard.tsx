@@ -5,7 +5,7 @@ import type { ColorAluminio } from "@/lib/types"
 import type { ReferenciaPerfilPuerta } from "@/lib/calculo/motor-puerta-alumina"
 import type { BarrasPuertaPorColor, PuertaCalculada } from "@/lib/calculo/plan-puertas"
 import { ESTILOS_PERFIL_PUERTA } from "@/lib/design/piezas"
-import { formatMm } from "@/lib/format"
+import { formatLargoMm, formatMm } from "@/lib/format"
 import { getColorAluminioLabel } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PiezaBadge } from "./PiezaBadge"
@@ -37,7 +37,7 @@ function CortesPuertas({ puertas, color, referencia }: CortesPuertasProps) {
                         <span className="font-mono font-semibold text-foreground">{fila.codigo}</span> {fila.pieza}
                     </span>
                     <span className="tabular-nums">
-                        {formatMm(fila.longitud)}, cortes {fila.cortes.map((angulo) => `${angulo}°`).join(" / ")}
+                        {formatLargoMm(fila.longitud)}, cortes {fila.cortes.map((angulo) => `${angulo}°`).join(" / ")}
                     </span>
                 </li>
             ))}
@@ -58,7 +58,7 @@ export function BarrasPuertasCard({ barras, puertas, espesorSierra }: BarrasPuer
         <Card>
             <CardHeader>
                 <CardTitle>Corte de perfiles de puertas</CardTitle>
-                <CardDescription>Barras de 6 m con sierra de {formatMm(espesorSierra)}; los ingletes se miden por la punta larga.</CardDescription>
+                <CardDescription>Barras de 6 m con sierra de {formatLargoMm(espesorSierra)}; los ingletes se miden por la punta larga.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 {conPiezas.map(({ color, referencia, resultado }) => {

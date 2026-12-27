@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatCurrency } from "@/lib/format"
+import { resumenProductos } from "@/lib/pdf/cotizacion-formato"
 import type { VersionCotizacion } from "@/lib/types"
 import { MAX_VERSIONES_RECIENTES } from "@/lib/versiones-cotizacion"
 
@@ -42,7 +43,7 @@ function FilaVersion({ version, generando, onDescargar, onGuardar, onSoltar }: F
                     {version.guardada && <Badge variant="secondary">Guardada</Badge>}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                    {documento.cliente || "Sin cliente"} · {documento.filas.length} {documento.filas.length === 1 ? "ventana" : "ventanas"} · {total}
+                    {documento.cliente || "Sin cliente"} · {resumenProductos(documento.filas)} · {total}
                 </p>
             </div>
             <div className="flex gap-2">

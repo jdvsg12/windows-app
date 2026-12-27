@@ -76,11 +76,14 @@ export function agruparPorTipoVidrio(ventanas: readonly Ventana[]): GrupoTipoVid
 }
 
 // With a single color the keys stay as the engine produces them ("8025 - Cabezal"); with several,
-// they are prefixed with the color. The profile type stays the last " - " segment either way.
+// they are prefixed with the color. `otrosColores` are the colors of the project's doors: with one that
+// differs, the windows also need theirs spelled out. The profile type stays the last " - " segment either way.
 export function fusionarPerfilesPorColor(
-    resultados: ReadonlyArray<{ color: ColorAluminio; optimizacion: Record<string, OptimizacionPerfil> }>
+    resultados: ReadonlyArray<{ color: ColorAluminio; optimizacion: Record<string, OptimizacionPerfil> }>,
+    otrosColores: readonly ColorAluminio[] = []
 ): Record<string, OptimizacionPerfil> {
-    if (resultados.length === 1) return resultados[0].optimizacion
+    const colores = new Set([...resultados.map(({ color }) => color), ...otrosColores])
+    if (resultados.length === 1 && colores.size === 1) return resultados[0].optimizacion
     return Object.fromEntries(
         resultados.flatMap(({ color, optimizacion }) =>
             Object.entries(optimizacion).map(([clave, valor]) => [`${getColorAluminioLabel(color)} · ${clave}`, valor])

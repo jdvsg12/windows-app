@@ -8,6 +8,7 @@ import { CERRADURAS, RODACHINAS, TAMANOS_LAMINA, type TamanoLamina } from "@/lib
 import { Save, RotateCcw } from "lucide-react"
 import { NumberField } from "./NumberField"
 import { PreciosPorTipo } from "./PreciosPorTipo"
+import { PreciosPuertaAlumina } from "./PreciosPuertaAlumina"
 import { PreciosVidrioTabla } from "./PreciosVidrioTabla"
 import { RecargosColorAluminio } from "./RecargosColorAluminio"
 import { usePreciosForm, type PreciosFormData } from "./usePreciosForm"
@@ -15,7 +16,13 @@ import { FormSkeleton } from "@/components/common/FormSkeleton"
 
 type NumericPrecioKey = Exclude<
     keyof PreciosFormData,
-    "tamanoLamina" | "preciosVidrio" | "recargosColorAluminio" | "preciosCerradura" | "preciosRodachina"
+    | "tamanoLamina"
+    | "preciosVidrio"
+    | "recargosColorAluminio"
+    | "preciosCerradura"
+    | "preciosRodachina"
+    | "preciosPerfilPuerta"
+    | "preciosAccesorioPuerta"
 >
 
 interface NumericFieldConfig {
@@ -57,6 +64,7 @@ export function PreciosPanel() {
         handlePrecioVidrioChange,
         handlePrecioCerraduraChange,
         handlePrecioRodachinaChange,
+        handlePreciosPuertaChange,
         handleRecargoColorChange,
         handleSave,
         handleReset,
@@ -111,6 +119,20 @@ export function PreciosPanel() {
                         precios={formData.preciosRodachina}
                         precioGeneral={formData.precioRodachina}
                         onChange={handlePrecioRodachinaChange}
+                    />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Puerta Alumina</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <PreciosPuertaAlumina
+                        idPrefijo="admin-puerta"
+                        preciosPerfilPuerta={formData.preciosPerfilPuerta}
+                        preciosAccesorioPuerta={formData.preciosAccesorioPuerta}
+                        onChange={handlePreciosPuertaChange}
                     />
                 </CardContent>
             </Card>

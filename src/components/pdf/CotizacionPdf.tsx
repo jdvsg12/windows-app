@@ -1,7 +1,7 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer"
 
 import { PAPER } from "@/lib/design/tokens"
-import { resumenPago } from "@/lib/pdf/cotizacion-formato"
+import { resumenPago, tituloProductos } from "@/lib/pdf/cotizacion-formato"
 import { estilosBase } from "@/lib/pdf/estilos"
 import { parsearTextoEnriquecido } from "@/lib/pdf/texto-enriquecido"
 import type { DocumentoCotizacion } from "@/lib/types"
@@ -57,7 +57,7 @@ export function CotizacionPdf({ documento }: CotizacionPdfProps) {
                 )}
 
                 <View style={estilosCotizacion.seccion}>
-                    <Text style={[estilosCotizacion.tituloSeccion, { borderBottomWidth: 0 }]}>Ventanas del proyecto</Text>
+                    <Text style={[estilosCotizacion.tituloSeccion, { borderBottomWidth: 0 }]}>{tituloProductos(documento.filas)}</Text>
                     <TablaVentanasPdf documento={documento} />
                 </View>
 

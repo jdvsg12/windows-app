@@ -2,7 +2,7 @@ import { Text, View } from "@react-pdf/renderer"
 
 import { LONGITUD_BARRA } from "@/lib/calculo/comun"
 import { hexToken, PAPER } from "@/lib/design/tokens"
-import { formatCount, formatMeters } from "@/lib/format"
+import { formatMeters } from "@/lib/format"
 import { estilosBase } from "@/lib/pdf/estilos"
 import type { PerfilPlanCorte } from "@/lib/types"
 
@@ -19,7 +19,8 @@ interface PerfilPdfProps {
 }
 
 // Con coma decimal, como el resto del PDF: "2.300" se leería como dos mil trescientos.
-const metros = (valor: number) => formatCount(valor, 3)
+// Cuatro decimales solo si hay medio milímetro (0,5955).
+const metros = (valor: number) => valor.toLocaleString("es-CO", { minimumFractionDigits: 3, maximumFractionDigits: 4 })
 
 function PerfilPdf({ perfil }: PerfilPdfProps) {
     const titulo = perfil.color ? `${perfil.color} · ${perfil.perfil}` : perfil.perfil

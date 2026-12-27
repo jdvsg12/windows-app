@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { formatArea, formatMm } from "@/lib/format"
+import { formatArea, medidaVidrio } from "@/lib/format"
 import type { LaminasCompra } from "@/lib/lista-compra"
 import type { VidrioCorte } from "@/lib/types"
 
@@ -42,7 +42,7 @@ export function VidriosCompra({ vidrios, laminas, tamanoLamina }: VidriosCompraP
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">{vidrio.grupo}</TableCell>
                                 <TableCell className="text-right tabular-nums">
-                                    {formatMm(vidrio.ancho)} × {formatMm(vidrio.alto)}
+                                    {medidaVidrio(vidrio.ancho)} × {medidaVidrio(vidrio.alto)} mm
                                 </TableCell>
                                 <TableCell className="text-right tabular-nums">{formatArea(vidrio.area, 3)}</TableCell>
                             </TableRow>

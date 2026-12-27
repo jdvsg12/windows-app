@@ -1,13 +1,13 @@
 import { Text, View } from "@react-pdf/renderer"
 
-import { formatArea, formatCount, formatMeters, formatPercent } from "@/lib/format"
+import { formatArea, formatCount, formatMeters, formatPercent, medidaVidrio } from "@/lib/format"
 import { estilosBase } from "@/lib/pdf/estilos"
 import type { DocumentoPlanCorte } from "@/lib/types"
 import { TablaPdf, type ColumnaPdf } from "./TablaPdf"
 
 const COLUMNAS: readonly ColumnaPdf[] = [
     { titulo: "Código", estilo: { width: "12%" } },
-    { titulo: "Ventana - hoja", estilo: { flex: 1 } },
+    { titulo: "Producto - hoja", estilo: { flex: 1 } },
     { titulo: "Ancho × alto (mm)", estilo: { width: "18%" } },
     { titulo: "Vidrio", estilo: { width: "20%" } },
     { titulo: "Lámina", estilo: { width: "10%", textAlign: "right" } },
@@ -36,7 +36,7 @@ export function ListaMaestraPdf({ documento }: ListaMaestraPdfProps) {
     const filas = documento.listaMaestra.map((pieza) => [
         pieza.etiqueta,
         pieza.descripcion,
-        `${Math.round(pieza.ancho)} × ${Math.round(pieza.alto)}`,
+        `${medidaVidrio(pieza.ancho)} × ${medidaVidrio(pieza.alto)}`,
         pieza.grupo ?? "—",
         String(pieza.lamina),
     ])

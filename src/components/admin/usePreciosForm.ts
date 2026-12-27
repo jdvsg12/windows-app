@@ -32,6 +32,8 @@ export interface PreciosFormData {
     recargosColorAluminio: ConfiguracionPrecios["recargosColorAluminio"]
     preciosCerradura: ConfiguracionPrecios["preciosCerradura"]
     preciosRodachina: ConfiguracionPrecios["preciosRodachina"]
+    preciosPerfilPuerta: ConfiguracionPrecios["preciosPerfilPuerta"]
+    preciosAccesorioPuerta: ConfiguracionPrecios["preciosAccesorioPuerta"]
     tamanoLamina: TamanoLamina
     kerfVidrio: number
     minRestoVidrio: number
@@ -60,6 +62,8 @@ const PRECIOS_DEFAULT: PreciosFormData = {
     recargosColorAluminio: {},
     preciosCerradura: {},
     preciosRodachina: {},
+    preciosPerfilPuerta: {},
+    preciosAccesorioPuerta: {},
     tamanoLamina: "2500x3600",
     kerfVidrio: 0,
     minRestoVidrio: 200,
@@ -88,6 +92,8 @@ const toFormData = (precios: ConfiguracionPrecios): PreciosFormData => ({
     recargosColorAluminio: precios.recargosColorAluminio ?? {},
     preciosCerradura: precios.preciosCerradura ?? {},
     preciosRodachina: precios.preciosRodachina ?? {},
+    preciosPerfilPuerta: precios.preciosPerfilPuerta ?? {},
+    preciosAccesorioPuerta: precios.preciosAccesorioPuerta ?? {},
     tamanoLamina: precios.tamanoLamina || PRECIOS_DEFAULT.tamanoLamina,
     kerfVidrio: precios.kerfVidrio,
     minRestoVidrio: precios.minRestoVidrio,
@@ -129,6 +135,10 @@ export function usePreciosForm() {
         setFormData((prev) => ({ ...prev, preciosRodachina: conPrecioOpcional(prev.preciosRodachina, tipo, value) }))
     }
 
+    const handlePreciosPuertaChange = (cambios: Partial<Pick<PreciosFormData, "preciosPerfilPuerta" | "preciosAccesorioPuerta">>) => {
+        setFormData((prev) => ({ ...prev, ...cambios }))
+    }
+
     const handleRecargoColorChange = (color: ColorAluminio, value: number) => {
         setFormData((prev) => ({ ...prev, recargosColorAluminio: { ...prev.recargosColorAluminio, [color]: value } }))
     }
@@ -149,6 +159,7 @@ export function usePreciosForm() {
         handlePrecioVidrioChange,
         handlePrecioCerraduraChange,
         handlePrecioRodachinaChange,
+        handlePreciosPuertaChange,
         handleRecargoColorChange,
         handleSave,
         handleReset,
