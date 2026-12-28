@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatArea, formatCount, formatCurrency, formatDate, formatLargoMm, formatMeters, formatMm, formatPercent, medidaVidrio } from "@/lib/format"
+import { formatArea, formatCount, formatCurrency, formatDate, formatLargoMm, formatMeters, formatMm, formatPercent, formatProductos, medidaVidrio } from "@/lib/format"
 
 describe("lib/format", () => {
     it("formatCurrency: sin decimales, con separador de miles es-CO", () => {
@@ -48,4 +48,13 @@ it("formatLargoMm no redondea el medio milímetro", () => {
 
 it("medidaVidrio conserva el medio milímetro y redondea las demás fracciones", () => {
     expect([405.5, 1754, 287.3333].map(medidaVidrio)).toEqual(["405,5", "1754", "287"])
+})
+
+it("formatProductos nombra solo lo que hay, en singular o plural", () => {
+    expect([formatProductos(0, 0), formatProductos(1, 0), formatProductos(0, 2), formatProductos(3, 1)]).toEqual([
+        "0 ventanas",
+        "1 ventana",
+        "2 puertas",
+        "3 ventanas y 1 puerta",
+    ])
 })
