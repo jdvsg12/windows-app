@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/common/EmptyState"
 import { CreateProjectForm } from "@/components/common/CreateProjectForm"
 import { repositorios } from "@/lib/storage"
 import { calcularAreaTotalM2 } from "@/lib/calculo/comun"
-import { formatCount, formatDate } from "@/lib/format"
+import { formatCount, formatDate, formatProductos } from "@/lib/format"
 import { Plus, FolderOpen, Ruler, Layers, LayoutGrid } from "lucide-react"
 import type { Proyecto } from "@/lib/types"
 
@@ -34,9 +34,9 @@ export default function Home() {
         setShowCreateForm(false)
     }
 
-    const totalVentanas = proyectos.reduce((sum, p) => sum + p.ventanas.length, 0)
-    const areaTotal = calcularAreaTotalM2(proyectos.flatMap((p) => p.ventanas))
-    const ventanasPorProyecto = proyectos.length > 0 ? totalVentanas / proyectos.length : 0
+    const productos = proyectos.flatMap((p) => [...p.ventanas, ...p.puertas])
+    const areaTotal = calcularAreaTotalM2(productos)
+    const productosPorProyecto = proyectos.length > 0 ? productos.length / proyectos.length : 0
 
     return (
         <div>
@@ -55,12 +55,12 @@ export default function Home() {
             {/* Métricas */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                 <StatCard label="Total Proyectos" value={proyectos.length} icon={FolderOpen} />
-                <StatCard label="Total Ventanas" value={totalVentanas} icon={LayoutGrid} />
+                <StatCard label="Ventanas y Puertas" value={productos.length} icon={LayoutGrid} />
                 <StatCard label="Área Total" value={formatCount(areaTotal)} unit="m²" icon={Ruler} />
                 <StatCard
                     label="Promedio por Proyecto"
-                    value={formatCount(ventanasPorProyecto)}
-                    unit="ventanas"
+                    value={formatCount(productosPorProyecto)}
+                    unit="productos"
                     icon={Layers}
                 />
             </div>
@@ -85,7 +85,7 @@ export default function Home() {
                 <EmptyState
                     icon={FolderOpen}
                     title="No hay proyectos creados"
-                    description="Crea tu primer proyecto para comenzar a calcular ventanas y generar cotizaciones profesionales"
+                    description="Crea tu primer proyecto para comenzar a calcular ventanas y puertas y generar cotizaciones profesionales"
                     action={
                         <Button onClick={() => setShowCreateForm(true)}>
                             <Plus className="h-4 w-4 mr-2" />
@@ -113,7 +113,7 @@ export default function Home() {
                                                 {proyecto.nombre}
                                             </CardTitle>
                                             <Badge variant="secondary" className="ml-2">
-                                                {proyecto.ventanas.length} ventanas
+                                                {formatProductos(proyecto.ventanas.length, proyecto.puertas.length)}
                                             </Badge>
                                         </div>
                                         {proyecto.cliente && (
