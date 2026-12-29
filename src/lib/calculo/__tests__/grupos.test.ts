@@ -72,13 +72,13 @@ describe("la pestaña y la cotización cuentan el mismo material", () => {
         precioVidrioLamina: 1, preciosVidrio: {}, precioSandblasting: 0, recargosColorAluminio: {}, preciosCerradura: {}, preciosRodachina: {},
         preciosPerfilPuerta: {}, preciosAccesorioPuerta: {},
         tamanoLamina: "2500x3600", kerfVidrio: 0, minRestoVidrio: 200, manoDeObra: 0, imprevistos: 0,
-        utilidad: 0, costosAdicionales: [],
+        utilidad: 0, costosAdicionales: [], descuentoProveedor: 0,
     } satisfies ConfiguracionPrecios
     const overhead = { servicioLuz: 0, servicioAgua: 0, servicioInternet: 0, servicioGas: 0, arriendo: 0, herramienta: 0, admin: 0 }
     const ventanas = [natural, negra, bronce5]
 
     it("barras y láminas de la vista = las que cobra la cotización (precio 1 por unidad)", () => {
-        const costeo = calcularCosteo({ ventanas, puertas: [], parametrosPuerta: ParametrosPuertaAluminaSchema.parse({}), descuentos: DESCUNTOS_DEFAULT, precios, overhead, transporteProyecto: 0, duracionMesesProyecto: 1 })
+        const costeo = calcularCosteo({ ventanas, puertas: [], parametrosPuerta: ParametrosPuertaAluminaSchema.parse({}), descuentos: DESCUNTOS_DEFAULT, precios, overhead, transporteProyecto: 0, duracionMesesProyecto: 1, descuentoProveedor: { bajaPrecioCliente: false } })
         const barras = Object.values(
             fusionarPerfilesPorColor(
                 agruparPorColorAluminio(ventanas).map(({ color, ventanas: g }) => ({ color, optimizacion: optimizarCortes(g, DESCUNTOS_DEFAULT) }))

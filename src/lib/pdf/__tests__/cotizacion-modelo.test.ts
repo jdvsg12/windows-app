@@ -57,6 +57,10 @@ const costos: CostosCalculadosCotizador = {
     costoTotal: 0,
     utilidadMonto: 0,
     total: 2_786_030,
+    descuentoProveedorPorcentaje: 0,
+    ahorroProveedor: 0,
+    descuentoAlCliente: 0,
+    gananciaTaller: 0,
     areaTotal: 2.8,
     precioPorM2: 995_011,
     valoresPorProducto: [

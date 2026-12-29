@@ -77,6 +77,7 @@ const PRECIOS_DEFAULT: ConfiguracionPrecios = {
     imprevistos: 0,
     utilidad: 20,
     costosAdicionales: [],
+    descuentoProveedor: 0,
 }
 
 // Servicios conocidos hoy; arriendo/herramienta/admin quedan listos en 0 hasta que se

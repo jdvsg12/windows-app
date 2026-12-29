@@ -12,6 +12,7 @@ import type {
     ConfiguracionOverheadSchema,
     ConfiguracionPreciosSchema,
     CostoAdicionalSchema,
+    DescuentoProveedorObraSchema,
     DocumentoCotizacionSchema,
     DocumentoPlanCorteSchema,
     LaminaPlanCorteSchema,
@@ -220,6 +221,8 @@ export type Proyecto = z.infer<typeof ProyectoSchema>
 
 export type ContenidoCotizacion = z.infer<typeof ContenidoCotizacionSchema>
 
+export type DescuentoProveedorObra = z.infer<typeof DescuentoProveedorObraSchema>
+
 export type ConfiguracionEmpresa = z.infer<typeof ConfiguracionEmpresaSchema>
 
 export type FilaCotizacion = z.infer<typeof FilaCotizacionSchema>
@@ -364,6 +367,11 @@ export interface CostosCalculadosCotizador {
     costoTotal: number // C = B + 5
     utilidadMonto: number // 6. % sobre C
     total: number // D = C + 6 (precio de venta)
+    // Descuento de proveedor: información interna, no va en la cotización.
+    descuentoProveedorPorcentaje: number // % aplicado
+    ahorroProveedor: number // costoMateriales × %
+    descuentoAlCliente: number // parte del ahorro que baja el precio
+    gananciaTaller: number // utilidad + ahorro que se queda el taller
     areaTotal: number
     precioPorM2: number
     // Ventanas y puertas, cada una con su parte del total según sus m².

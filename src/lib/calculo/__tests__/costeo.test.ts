@@ -39,6 +39,7 @@ const PRECIOS_BASE: ConfiguracionPrecios = {
     imprevistos: 5,
     utilidad: 20,
     costosAdicionales: [],
+    descuentoProveedor: 0,
 }
 
 const OVERHEAD_CERO: ConfiguracionOverhead = {
@@ -72,6 +73,7 @@ const entradaBase = (overrides: Partial<EntradaCosteo> = {}): EntradaCosteo => (
     overhead: OVERHEAD_CERO,
     transporteProyecto: 0,
     duracionMesesProyecto: 1,
+    descuentoProveedor: { bajaPrecioCliente: false },
     ...overrides,
 })
 
@@ -357,5 +359,102 @@ describe("calcularCosteo · puertas Alumina", () => {
         expect(costos).toBeNull()
         expect(error).toMatch(/P1 Entrada.*medidas no positivas.*Corrige las medidas de la puerta/)
         expect(error).not.toMatch(/tamaño de lámina/)
+    })
+})
+
+describe("calcularCosteo · descuento de proveedor", () => {
+    const PRECIOS_10: ConfiguracionPrecios = { ...PRECIOS_BASE, descuentoProveedor: 10 }
+    const trasladado = { bajaPrecioCliente: true }
+
+    // Valores del motor anterior al descuento: el precio de siempre no se puede mover.
+    it("sin descuento, o si lo gana el taller, el precio es el de antes de existir el descuento", () => {
+        for (const precios of [PRECIOS_BASE, PRECIOS_10]) {
+            const salida = calcularCosteo(entradaBase({ precios }))
+            expect(salida.costoMateriales).toBe(890_226)
+            expect(salida.total).toBeCloseTo(1_121_790.6, 4)
+        }
+    })
+
+    it("con 0% no cambia nada, se traslade o no", () => {
+        const base = calcularCosteo(entradaBase())
+        expect(calcularCosteo(entradaBase({ descuentoProveedor: trasladado }))).toEqual(base)
+        expect(base).toMatchObject({ descuentoProveedorPorcentaje: 0, ahorroProveedor: 0, descuentoAlCliente: 0 })
+        expect(base.gananciaTaller).toBe(base.utilidadMonto)
+    })
+
+    it("si lo gana el taller, el precio es el mismo y la ganancia suma el ahorro", () => {
+        const base = calcularCosteo(entradaBase())
+        const salida = calcularCosteo(entradaBase({ precios: PRECIOS_10 }))
+
+        expect(salida.total).toBe(base.total)
+        expect(salida.costoMateriales).toBe(base.costoMateriales)
+        expect(salida.ahorroProveedor).toBeCloseTo(salida.costoMateriales * 0.1, 6)
+        expect(salida.descuentoAlCliente).toBe(0)
+        expect(salida.gananciaTaller).toBeCloseTo(salida.utilidadMonto + salida.ahorroProveedor, 6)
+    })
+
+    it("si baja el precio, el costo directo baja el % de los materiales y el total es consistente", () => {
+        const base = calcularCosteo(entradaBase())
+        const salida = calcularCosteo(entradaBase({ precios: PRECIOS_10, descuentoProveedor: trasladado }))
+
+        expect(salida.costoMateriales).toBe(base.costoMateriales)
+        expect(salida.descuentoAlCliente).toBeCloseTo(base.costoMateriales * 0.1, 6)
+        expect(base.costoDirecto - salida.costoDirecto).toBeCloseTo(base.costoMateriales * 0.1, 6)
+        expect(salida.total).toBeCloseTo(salida.costoDirecto * 1.05 * 1.2, 6)
+        expect(salida.gananciaTaller).toBeCloseTo(salida.utilidadMonto, 6)
+    })
+
+    it("el % de la obra reemplaza al habitual, también cuando es 0", () => {
+        const propio = calcularCosteo(entradaBase({ precios: PRECIOS_10, descuentoProveedor: { porcentaje: 25, bajaPrecioCliente: true } }))
+        expect(propio.descuentoProveedorPorcentaje).toBe(25)
+        expect(propio.descuentoAlCliente).toBeCloseTo(propio.costoMateriales * 0.25, 6)
+
+        const sinDescuento = calcularCosteo(
+            entradaBase({ precios: PRECIOS_10, descuentoProveedor: { porcentaje: 0, bajaPrecioCliente: true } })
+        )
+        expect(sinDescuento.ahorroProveedor).toBe(0)
+        expect(sinDescuento.total).toBe(calcularCosteo(entradaBase()).total)
+    })
+
+    it("los costos adicionales en % van sobre lo que se cobra por materiales", () => {
+        const precios: ConfiguracionPrecios = {
+            ...PRECIOS_10,
+            costosAdicionales: [{ id: "1", nombre: "Recargo", valor: 10, tipo: "porcentaje" }],
+        }
+        const retenido = calcularCosteo(entradaBase({ precios }))
+        const rebajado = calcularCosteo(entradaBase({ precios, descuentoProveedor: trasladado }))
+
+        expect(retenido.costosAdicionalesTotal).toBeCloseTo(retenido.costoMateriales * 0.1, 6)
+        expect(rebajado.costosAdicionalesTotal).toBeCloseTo(rebajado.costoMateriales * 0.9 * 0.1, 6)
+    })
+
+    it("aplica a todos los materiales de ventanas y puertas: perfiles, accesorios, vidrio con sandblasting y empaque", () => {
+        const puerta: Puerta = {
+            id: "p1",
+            nombre: "Entrada",
+            producto: "alumina_europeo",
+            ancho: 654,
+            alto: 1984,
+            colorAluminio: "natural",
+            calibreVidrio: 4,
+            colorVidrio: "incoloro",
+            sandblasting: true,
+        }
+        const precios: ConfiguracionPrecios = {
+            ...PRECIOS_10,
+            precioSandblasting: 40_000,
+            preciosPerfilPuerta: { "U-57": 100_000, "VP-1102": 200_000, "PISAVIDRIO-CUADRADO": 30_000 },
+            preciosAccesorioPuerta: { cerraduraKL: 50_000 },
+        }
+        const soloPuerta = calcularCosteo(entradaBase({ ventanas: [], puertas: [puerta], precios, descuentoProveedor: trasladado }))
+        // Vidrio de la puerta: 406 × 1754 mm.
+        const lista = 330_000 + 50_000 + PRECIOS_BASE.precioVidrioLamina + 0.406 * 1.754 * 40_000
+        expect(soloPuerta.descuentoAlCliente).toBeCloseTo(lista * 0.1, 6)
+        expect(soloPuerta.costoDirecto).toBeCloseTo(lista * 0.9 + soloPuerta.costoManoObra, 6)
+
+        const ambos = calcularCosteo(entradaBase({ puertas: [puerta], precios, descuentoProveedor: trasladado }))
+        const { costoPerfiles, costoAccesorios, costoVidrio, costoEmpaque } = ambos
+        expect(costoEmpaque).toBeGreaterThan(0)
+        expect(ambos.descuentoAlCliente).toBeCloseTo((costoPerfiles + costoAccesorios + costoVidrio + costoEmpaque) * 0.1, 6)
     })
 })

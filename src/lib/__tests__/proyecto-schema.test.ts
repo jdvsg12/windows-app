@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
-import { ProyectoSchema } from "@/lib/schemas"
+import { ConfiguracionPreciosSchema, ProyectoSchema } from "@/lib/schemas"
+import { DOCUMENTOS } from "@/lib/repositorios/documentos"
 
 const proyecto = (cambios: Record<string, unknown> = {}) => ({
     id: "p1",
@@ -35,5 +36,30 @@ describe("ProyectoSchema · datos dañados por el formulario", () => {
     it("los valores válidos no cambian", () => {
         const { duracionMeses, transporte } = ProyectoSchema.parse(proyecto())
         expect({ duracionMeses, transporte }).toEqual({ duracionMeses: 2, transporte: 50000 })
+    })
+})
+
+describe("ProyectoSchema · descuento de proveedor", () => {
+    it("un proyecto de antes del campo no traslada el descuento al cliente", () => {
+        expect(ProyectoSchema.parse(proyecto()).descuentoProveedor).toEqual({ bajaPrecioCliente: false })
+    })
+
+    it.each([null, 150])("un porcentaje %s se descarta sin perder el resto", (porcentaje) => {
+        const resultado = ProyectoSchema.parse(proyecto({ descuentoProveedor: { porcentaje, bajaPrecioCliente: true } }))
+        expect(resultado.descuentoProveedor).toEqual({ bajaPrecioCliente: true })
+        expect(resultado.transporte).toBe(50000)
+    })
+
+    it("el campo en null se repara sin perder el proyecto", () => {
+        expect(ProyectoSchema.parse(proyecto({ descuentoProveedor: null })).descuentoProveedor).toEqual({ bajaPrecioCliente: false })
+    })
+})
+
+describe("ConfiguracionPreciosSchema · descuento de proveedor", () => {
+    it.each([null, -5, 150])("un valor guardado %s queda en 0 sin perder los demás precios", (descuentoProveedor) => {
+        const guardado = { ...DOCUMENTOS.precios.predeterminado, precioCabezal: 12345, descuentoProveedor }
+        const precios = ConfiguracionPreciosSchema.parse(guardado)
+        expect(precios.descuentoProveedor).toBe(0)
+        expect(precios.precioCabezal).toBe(12345)
     })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { conPrecioOpcional, precioDesdeTexto } from "@/lib/precios"
+import { conPrecioOpcional, esPorcentajeValido, precioDesdeTexto } from "@/lib/precios"
 import type { TipoCerradura } from "@/lib/types"
 
 describe("lib/precios", () => {
@@ -17,5 +17,9 @@ describe("lib/precios", () => {
         expect(precioDesdeTexto("0")).toBeUndefined()
         expect(precioDesdeTexto("-5")).toBeUndefined()
         expect(precioDesdeTexto("abc")).toBeUndefined()
+    })
+
+    it("esPorcentajeValido acepta solo de 0 a 100", () => {
+        expect([-5, 0, 12.5, 100, 125, NaN].map(esPorcentajeValido)).toEqual([false, true, true, true, false, false])
     })
 })

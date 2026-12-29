@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CERRADURAS, RODACHINAS, TAMANOS_LAMINA, type TamanoLamina } from "@/lib/types"
 import { Save, RotateCcw } from "lucide-react"
+import { PorcentajeInput } from "@/components/common/PorcentajeInput"
 import { NumberField } from "./NumberField"
 import { PreciosPorTipo } from "./PreciosPorTipo"
 import { PreciosPuertaAlumina } from "./PreciosPuertaAlumina"
@@ -201,6 +202,18 @@ export function PreciosPanel() {
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {renderFields(COSTOS_FIELDS)}
+                    <div className="space-y-2">
+                        <Label htmlFor="descuentoProveedor">Descuento de proveedor (%)</Label>
+                        <PorcentajeInput
+                            id="descuentoProveedor"
+                            aria-describedby="descuentoProveedor-ayuda"
+                            value={formData.descuentoProveedor}
+                            onValueChange={(value) => handleChange("descuentoProveedor", value)}
+                        />
+                        <p id="descuentoProveedor-ayuda" className="text-xs text-muted-foreground">
+                            De 0 a 100, sobre el precio de lista de todos los materiales. Cada cotización puede ajustarlo.
+                        </p>
+                    </div>
                 </CardContent>
             </Card>
 
