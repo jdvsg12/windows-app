@@ -22,6 +22,15 @@ export const formatMeters = (value: number | undefined, decimals = 2): string =>
 
 export const formatCount = (value: number | undefined, decimals = 1): string => formatNumber(value, decimals)
 
+// "3 ventanas", "1 puerta" o "3 ventanas y 1 puerta".
+export function formatProductos(ventanas: number, puertas: number): string {
+    const partes = [
+        (ventanas > 0 || puertas === 0) && `${ventanas} ${ventanas === 1 ? "ventana" : "ventanas"}`,
+        puertas > 0 && `${puertas} ${puertas === 1 ? "puerta" : "puertas"}`,
+    ]
+    return partes.filter(Boolean).join(" y ")
+}
+
 export const formatPercent = (value: number | undefined, decimals = 1): string => `${formatNumber(value, decimals)} %`
 
 export const formatDate = (date: Date | string): string => new Date(date).toLocaleDateString("es-CO")
