@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -14,7 +14,7 @@ import { armarDocumentoCotizacion } from "@/lib/pdf/cotizacion-modelo"
 import { nombreArchivoPdf } from "@/lib/pdf/descargar"
 import { preciosPuertaSinCargar } from "@/lib/precios"
 import { documentoDeVersion } from "@/lib/versiones-cotizacion"
-import type { DocumentoCotizacion, VersionCotizacion } from "@/lib/types"
+import type { DescuentoProveedorObra, DocumentoCotizacion, VersionCotizacion } from "@/lib/types"
 import { ConfiguracionTab } from "@/components/cotizador/ConfiguracionTab"
 import { ContenidoTab } from "@/components/cotizador/ContenidoTab"
 import { PreciosTab } from "@/components/cotizador/PreciosTab"
@@ -35,6 +35,8 @@ function CotizadorContent() {
 
     const { descargar: descargarPdf, generando: generandoPdf, error: errorPdf } = useDescargaPdf()
     const versiones = useVersionesCotizacion(proyecto, update)
+    // Aquí y no en la pestaña Precios: el aviso debe seguir a la vista en la vista previa.
+    const [descuentoSinGuardar, setDescuentoSinGuardar] = useState(false)
 
     if (!proyecto || !config || !precios || !parametrosPuerta || !contenido) {
         return <Loading />
@@ -53,6 +55,8 @@ function CotizadorContent() {
     const handleGenerarPDF = async () => {
         if (await descargarDocumento(documento)) versiones.registrar(documento)
     }
+    const handleDescuentoProveedor = async (descuentoProveedor: DescuentoProveedorObra) =>
+        setDescuentoSinGuardar(!(await update({ descuentoProveedor })))
     const handleDescargarVersion = (version: VersionCotizacion) => descargarDocumento(documentoDeVersion(version, { logo: config.logo, firma: config.firma, fotos }))
 
     return (
@@ -82,6 +86,11 @@ function CotizadorContent() {
                     <p>{errorCosteo}</p>
                 </div>
             )}
+            {descuentoSinGuardar && (
+                <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm text-destructive">
+                    No se pudo guardar el descuento de proveedor: al volver a abrir el proyecto saldrá el precio anterior.
+                </p>
+            )}
             <AvisoPreciosPuerta faltantes={preciosFaltantes} />
 
             <Tabs defaultValue="configuracion" className="space-y-4">
@@ -106,6 +115,8 @@ function CotizadorContent() {
                         costosCalculados={costosCalculados}
                         errorCosteo={errorCosteo}
                         onUpdatePrecios={updatePrecios}
+                        descuentoProveedor={proyecto.descuentoProveedor}
+                        onUpdateDescuentoProveedor={handleDescuentoProveedor}
                     />
                 </TabsContent>
 
