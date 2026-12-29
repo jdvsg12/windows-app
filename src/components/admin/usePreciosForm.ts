@@ -40,6 +40,7 @@ export interface PreciosFormData {
     manoDeObra: number
     imprevistos: number
     utilidad: number
+    descuentoProveedor: number
 }
 
 const PRECIOS_DEFAULT: PreciosFormData = {
@@ -70,6 +71,7 @@ const PRECIOS_DEFAULT: PreciosFormData = {
     manoDeObra: 30,
     imprevistos: 0,
     utilidad: 20,
+    descuentoProveedor: 0,
 }
 
 const toFormData = (precios: ConfiguracionPrecios): PreciosFormData => ({
@@ -100,6 +102,7 @@ const toFormData = (precios: ConfiguracionPrecios): PreciosFormData => ({
     manoDeObra: precios.manoDeObra,
     imprevistos: precios.imprevistos,
     utilidad: precios.utilidad,
+    descuentoProveedor: precios.descuentoProveedor,
 })
 
 export function usePreciosForm() {

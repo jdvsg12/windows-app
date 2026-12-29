@@ -46,11 +46,12 @@ export function useCotizador(proyecto: Proyecto | null) {
     const puertas = proyecto?.puertas
     const transporte = proyecto?.transporte
     const duracionMeses = proyecto?.duracionMeses
+    const descuentoProveedor = proyecto?.descuentoProveedor
     // Depende solo de lo que entra al costeo: guardar el contenido de la cotización
     // (cliente, descripción…) actualiza el proyecto pero no recalcula costos.
     const { costos: costosCalculados, error: errorCosteo } = useMemo(
         () =>
-            ventanas && puertas && precios && descuentos && overhead && parametrosPuerta && transporte !== undefined && duracionMeses !== undefined
+            ventanas && puertas && precios && descuentos && overhead && parametrosPuerta && transporte !== undefined && duracionMeses !== undefined && descuentoProveedor
                 ? intentarCosteo({
                       ventanas,
                       puertas,
@@ -60,9 +61,10 @@ export function useCotizador(proyecto: Proyecto | null) {
                       overhead,
                       transporteProyecto: transporte,
                       duracionMesesProyecto: duracionMeses,
+                      descuentoProveedor,
                   })
                 : { costos: null, error: null },
-        [ventanas, puertas, parametrosPuerta, precios, descuentos, overhead, transporte, duracionMeses]
+        [ventanas, puertas, parametrosPuerta, precios, descuentos, overhead, transporte, duracionMeses, descuentoProveedor]
     )
 
     const updateConfig = useCallback((updates: Partial<ConfiguracionEmpresa>) => {

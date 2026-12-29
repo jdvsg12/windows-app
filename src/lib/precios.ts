@@ -16,6 +16,9 @@ export function conPrecioOpcional<K extends string>(
     return nuevos
 }
 
+// Fuera de rango no se guarda nada: ajustar 125 a 100 regalaría los materiales por un error de tecleo.
+export const esPorcentajeValido = (valor: number): boolean => valor >= 0 && valor <= 100
+
 // What a price input holds: empty, zero, negative or not a number all mean "no own price".
 export function precioDesdeTexto(texto: string): number | undefined {
     const valor = Number(texto)

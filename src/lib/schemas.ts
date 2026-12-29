@@ -156,6 +156,12 @@ export const VersionCotizacionSchema = z.object({
     documento: DocumentoCotizacionSchema,
 })
 
+// Descuento de proveedor de una obra. Sin porcentaje se usa el habitual de los precios.
+export const DescuentoProveedorObraSchema = z.object({
+    porcentaje: z.number().min(0).max(100).optional().catch(undefined),
+    bajaPrecioCliente: z.boolean().default(false).catch(false),
+})
+
 export const ProyectoSchema = z.object({
     id: z.string(),
     nombre: z.string(),
@@ -175,6 +181,7 @@ export const ProyectoSchema = z.object({
     versionesCotizacion: z.array(VersionCotizacionSchema).default([]).catch([]),
     // .default([]): los proyectos de antes de las puertas no tienen el campo.
     puertas: z.array(PuertaSchema).default([]).catch([]),
+    descuentoProveedor: DescuentoProveedorObraSchema.default({}).catch({ bajaPrecioCliente: false }),
 })
 
 
@@ -307,6 +314,9 @@ export const ConfiguracionPreciosSchema = z.object({
     // demás precios ya configurados por caer al fallback completo.
     imprevistos: z.number().default(0), // % sobre el costo de producción (D8)
     utilidad: z.number(), // % sobre el costo total (D8)
+    // % sobre el precio de lista de todos los materiales. .catch(): un valor inválido no puede
+    // hacer que todos los precios guardados caigan a los predeterminados.
+    descuentoProveedor: z.number().min(0).max(100).default(0).catch(0),
     costosAdicionales: z.array(CostoAdicionalSchema),
 })
 

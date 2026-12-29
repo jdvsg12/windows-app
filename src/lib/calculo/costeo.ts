@@ -1,10 +1,11 @@
 // Modelo de costeo D8, único en toda la app — reemplaza las dos calcularCostos que
 // existían antes de F3 (una sin llamadores, otra local a useCotizador.ts).
 //
-//   1  Materiales           = despiece × precios
+//   1  Materiales           = despiece × precios de lista
+//      (se cobran menos el descuento de proveedor solo si la obra lo traslada al cliente)
 //   2  Mano de obra directa = m² × tarifa
 //   3  Transporte           = input por proyecto
-//   +  Costos adicionales   = ad-hoc de esta cotización (fijo o % sobre materiales)
+//   +  Costos adicionales   = ad-hoc de esta cotización (fijo o % sobre materiales cobrados)
 //   A  COSTO DIRECTO        = 1 + 2 + 3 + costos adicionales
 //   4  Overhead absorbido   = overhead mensual del taller × duración de la obra (meses)
 //   B  COSTO DE PRODUCCIÓN  = A + 4
@@ -34,6 +35,7 @@ import type {
     ConfiguracionOverhead,
     DescuentosPorSistema,
     CostosCalculadosCotizador,
+    DescuentoProveedorObra,
 } from "@/lib/types"
 import { TAMANOS_LAMINA } from "@/lib/types"
 
@@ -46,6 +48,7 @@ export interface EntradaCosteo {
     overhead: ConfiguracionOverhead
     transporteProyecto: number
     duracionMesesProyecto: number
+    descuentoProveedor: DescuentoProveedorObra
 }
 
 // Una puerta que no se puede fabricar: sin su despiece el total saldría incompleto.
@@ -158,7 +161,8 @@ function calcularCostoVidrio(
 }
 
 export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizador {
-    const { ventanas, puertas, parametrosPuerta, descuentos, precios, overhead, transporteProyecto, duracionMesesProyecto } = entrada
+    const { ventanas, puertas, parametrosPuerta, descuentos, precios, overhead, transporteProyecto, duracionMesesProyecto, descuentoProveedor } =
+        entrada
 
     const planPuertas = calcularPlanPuertas(puertas, parametrosPuerta)
     if (planPuertas.errores.length > 0) throw new ErrorPuertas(planPuertas.errores.join(" "))
@@ -215,6 +219,11 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
 
     const costoMateriales = costoPerfiles + costoAccesorios + costoVidrio + costoEmpaque
 
+    const descuentoProveedorPorcentaje = descuentoProveedor.porcentaje ?? precios.descuentoProveedor
+    const ahorroProveedor = costoMateriales * (descuentoProveedorPorcentaje / 100)
+    const descuentoAlCliente = descuentoProveedor.bajaPrecioCliente ? ahorroProveedor : 0
+    const materialesCobrados = costoMateriales - descuentoAlCliente
+
     // 2. Mano de obra directa
     const areaTotal = salida.areaTotalM2 + calcularAreaTotalM2(puertas)
     const costoManoObra = areaTotal * precios.manoDeObra
@@ -222,16 +231,16 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
     // 3. Transporte (input del proyecto, ya no un valor global de precios)
     const costoTransporte = transporteProyecto
 
-    // Costos adicionales ad-hoc de esta cotización: % se calcula sobre materiales.
+    // Costos adicionales ad-hoc de esta cotización: % se calcula sobre materiales cobrados.
     let costosAdicionalesTotal = 0
     const costosAdicionalesDetalle = (precios.costosAdicionales || []).map((costo) => {
-        const valorCalculado = costo.tipo === "porcentaje" ? costoMateriales * (costo.valor / 100) : costo.valor
+        const valorCalculado = costo.tipo === "porcentaje" ? materialesCobrados * (costo.valor / 100) : costo.valor
         costosAdicionalesTotal += valorCalculado
         return { ...costo, valorCalculado }
     })
 
     // A. Costo directo
-    const costoDirecto = costoMateriales + costoManoObra + costoTransporte + costosAdicionalesTotal
+    const costoDirecto = materialesCobrados + costoManoObra + costoTransporte + costosAdicionalesTotal
 
     // 4. Overhead absorbido por tiempo (siempre 1 obra a la vez)
     const overheadMensual =
@@ -282,6 +291,10 @@ export function calcularCosteo(entrada: EntradaCosteo): CostosCalculadosCotizado
         costoTotal,
         utilidadMonto,
         total,
+        descuentoProveedorPorcentaje,
+        ahorroProveedor,
+        descuentoAlCliente,
+        gananciaTaller: utilidadMonto + ahorroProveedor - descuentoAlCliente,
         areaTotal,
         precioPorM2,
         valoresPorProducto,

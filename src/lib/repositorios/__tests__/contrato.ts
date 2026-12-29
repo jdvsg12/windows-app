@@ -18,6 +18,7 @@ export function proyectoDePrueba(id: string, nombre = `Obra ${id}`): Proyecto {
         contenidoCotizacion: ContenidoCotizacionSchema.parse({}),
         versionesCotizacion: [],
         puertas: [],
+        descuentoProveedor: { bajaPrecioCliente: false },
     }
 }
 

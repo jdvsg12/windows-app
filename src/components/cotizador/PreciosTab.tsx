@@ -6,10 +6,11 @@ import { NativeSelect } from "@/components/common/NativeSelect"
 import { SectionTitle } from "@/components/common/SectionTitle"
 import { formatArea } from "@/lib/format"
 import { PreciosPuertaAlumina } from "@/components/admin/PreciosPuertaAlumina"
-import { TAMANOS_LAMINA, type ConfiguracionPrecios, type CostosCalculadosCotizador } from "@/lib/types"
+import { TAMANOS_LAMINA, type ConfiguracionPrecios, type CostosCalculadosCotizador, type DescuentoProveedorObra } from "@/lib/types"
 import { PrecioField } from "./PrecioField"
 import { PreciosPorMaterial } from "./PreciosPorMaterial"
 import { CostosAdicionalesEditor } from "./CostosAdicionalesEditor"
+import { DescuentoProveedorField } from "./DescuentoProveedorField"
 import { ResumenCostos } from "./ResumenCostos"
 
 interface PreciosTabProps {
@@ -17,6 +18,8 @@ interface PreciosTabProps {
     costosCalculados: CostosCalculadosCotizador | null
     errorCosteo: string | null
     onUpdatePrecios: (precios: ConfiguracionPrecios) => void
+    descuentoProveedor: DescuentoProveedorObra
+    onUpdateDescuentoProveedor: (descuento: DescuentoProveedorObra) => void
 }
 
 type PrecioNumericKey = {
@@ -46,7 +49,14 @@ const ACCESORIOS_FIELDS: readonly PrecioFieldConfig[] = [
     { key: "precioTornillo10mm", label: "Tornillo 10mm" },
 ]
 
-export function PreciosTab({ precios, costosCalculados, errorCosteo, onUpdatePrecios }: PreciosTabProps) {
+export function PreciosTab({
+    precios,
+    costosCalculados,
+    errorCosteo,
+    onUpdatePrecios,
+    descuentoProveedor,
+    onUpdateDescuentoProveedor,
+}: PreciosTabProps) {
     const update = (field: keyof ConfiguracionPrecios, value: number | string) => {
         onUpdatePrecios({ ...precios, [field]: value })
     }
@@ -130,6 +140,15 @@ export function PreciosTab({ precios, costosCalculados, errorCosteo, onUpdatePre
                             preciosPerfilPuerta={precios.preciosPerfilPuerta}
                             preciosAccesorioPuerta={precios.preciosAccesorioPuerta}
                             onChange={(cambios) => onUpdatePrecios({ ...precios, ...cambios })}
+                        />
+                    </div>
+
+                    <div className="border-t pt-6 md:col-span-2">
+                        <SectionTitle className="mb-4">Descuento de Proveedor</SectionTitle>
+                        <DescuentoProveedorField
+                            habitual={precios.descuentoProveedor}
+                            descuento={descuentoProveedor}
+                            onChange={onUpdateDescuentoProveedor}
                         />
                     </div>
 

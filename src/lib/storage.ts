@@ -55,6 +55,7 @@ export const crearProyecto = async (nombre: string, cliente?: string, direccion?
         contenidoCotizacion: ContenidoCotizacionSchema.parse({}),
         versionesCotizacion: [],
         puertas: [],
+        descuentoProveedor: { bajaPrecioCliente: false },
     }
     await repositorios.proyectos.agregar(nuevoProyecto)
     guardarProyectoActual(nuevoProyecto.id)

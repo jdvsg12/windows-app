@@ -13,6 +13,12 @@ export function ResumenCostos({ costos, utilidadPorcentaje }: ResumenCostosProps
             <div className="grid grid-cols-2 gap-2 text-sm">
                 <span>Materiales (Perfiles + Accesorios + Vidrio + Empaque):</span>
                 <span className="text-right">{formatCurrency(costos.costoMateriales)}</span>
+                {costos.descuentoAlCliente > 0 && (
+                    <>
+                        <span>Descuento de proveedor ({costos.descuentoProveedorPorcentaje}%):</span>
+                        <span className="text-right">−{formatCurrency(costos.descuentoAlCliente)}</span>
+                    </>
+                )}
                 <span>Mano de Obra:</span>
                 <span className="text-right">{formatCurrency(costos.costoManoObra)}</span>
                 <span>Transporte:</span>
@@ -33,6 +39,14 @@ export function ResumenCostos({ costos, utilidadPorcentaje }: ResumenCostosProps
                 <span className="text-right">{formatCurrency(costos.utilidadMonto)}</span>
                 <span className="font-bold text-lg pt-2 border-t">PRECIO DE VENTA (D):</span>
                 <span className="text-right font-bold text-lg pt-2 border-t">{formatCurrency(costos.total)}</span>
+                {costos.ahorroProveedor > 0 && costos.descuentoAlCliente === 0 && (
+                    <>
+                        <span>Ahorro por descuento de proveedor ({costos.descuentoProveedorPorcentaje}%):</span>
+                        <span className="text-right">{formatCurrency(costos.ahorroProveedor)}</span>
+                        <span>Ganancia del taller (utilidad + ahorro):</span>
+                        <span className="text-right">{formatCurrency(costos.gananciaTaller)}</span>
+                    </>
+                )}
             </div>
         </div>
     )
